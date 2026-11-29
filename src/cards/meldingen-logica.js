@@ -370,9 +370,11 @@ export function afvalRegel({ config, stand, vandaag, morgen, door, persoon, nu =
   // De tijden die de SERVER gebruikt gaan voor die van deze kaart. Staat
   // dezelfde kaart op twee dashboards met andere tijden, dan geldt er één, en
   // de andere kaart hoort niet te beweren dat zijn tijd geldt.
-  const tijdMorgen = tijdKort(stand?.tijden?.morgen) || tijdKort(config.tijd_morgen) || "19:30";
-  const tijdVandaag = tijdKort(stand?.tijden?.vandaag) || tijdKort(config.tijd_vandaag) || "07:30";
-  const verstuurd = stand?.verstuurd?.morgen === isoDag(nu);
+  // Met een persoon zijn eigen tijd (0.146.0), en of HIJ hem al kreeg.
+  const tijdMorgen = persoon ? afvalTijd(config, stand, persoon, "morgen") : afvalStandaardTijd(config, stand, "morgen");
+  const tijdVandaag = persoon ? afvalTijd(config, stand, persoon, "vandaag") : afvalStandaardTijd(config, stand, "vandaag");
+  const perMorgen = stand?.verstuurd_per?.morgen;
+  const verstuurd = (persoon && perMorgen ? perMorgen[persoon] : stand?.verstuurd?.morgen) === isoDag(nu);
   const wat = kopRegel({
     vandaag, morgen, tijdMorgen: krijgtMorgen ? tijdMorgen : "", buiten: stand?.buiten, door, verstuurd: verstuurd && krijgtMorgen, nu,
   });
@@ -429,6 +431,48 @@ export function afvalKeuze(config, stand, persoon) {
     momenten: Array.isArray(keuze.momenten) ? alle.filter((m) => keuze.momenten.includes(m)) : alle,
     bakkenNiet: Array.isArray(keuze.bakken_niet) ? keuze.bakken_niet.map(String) : [],
   };
+}
+
+/* ---------------------------------------------- afval per persoon: de tijd (0.146.0) */
+
+/**
+ * Ieder kiest zijn eigen tijd voor de avond ervoor en de ochtend zelf. De eigenaar, 27 november 2026: "ik wil dat elke
+ * melding zo ingesteld kan worden"; voor afval koos hij de tijden. In de opslag `tijd_morgen` en `tijd_vandaag`, een
+ * lijst van één waarde, net als `KEUZE_TIJD` in meldingen/afval.py. Wat iemand niet koos, is de tijd van de kaart.
+ */
+const AFVAL_TIJDEN = {
+  morgen: ["18:00", "19:00", "19:30", "20:00", "21:00", "22:00"],
+  vandaag: ["06:00", "06:30", "07:00", "07:30", "08:00"],
+};
+const AFVAL_TIJD_KOP = { morgen: nt("Avond ervoor om"), vandaag: nt("Ochtend zelf om") };
+
+/** De tijd van de kaart; die de SERVER gebruikt gaat voor (zie `afvalRegel`). */
+export function afvalStandaardTijd(config, stand, moment) {
+  const sleutel = `tijd_${moment}`;
+  return tijdKort(stand?.tijden?.[moment]) || tijdKort(config?.[sleutel]) || (moment === "morgen" ? "19:30" : "07:30");
+}
+
+/** De tijd van deze persoon: zijn keuze als die deugt, anders de kaart. Zoals `tijd_voor` in meldingen/afval.py. */
+export function afvalTijd(config, stand, persoon, moment) {
+  const eigen = stand?.keuzes?.[persoon]?.[`tijd_${moment}`];
+  return (Array.isArray(eigen) && eigen.length ? klokGeldig(eigen[0]) : null) ?? afvalStandaardTijd(config, stand, moment);
+}
+
+/** De rijtjes met tijden in de pop-up, alleen voor de momenten die hij krijgt. Er staat er altijd één aan. */
+export function afvalTijdKeuzes(config, stand, persoon) {
+  return AFVAL_MOMENTEN.map((m) => m.id)
+    .filter((m) => afvalKeuze(config, stand, persoon).momenten.includes(m))
+    .map((m) => {
+      const nu = afvalTijd(config, stand, persoon, m);
+      const tijden = [...new Set([...AFVAL_TIJDEN[m], afvalStandaardTijd(config, stand, m), nu])].sort();
+      return { groep: `tijd_${m}`, kop: t(AFVAL_TIJD_KOP[m]), enkel: true, opties: tijden.map((x) => ({ id: x, naam: x, aan: x === nu })) };
+    });
+}
+
+/** Wat er in de opslag komt als iemand `waarde` kiest: null als dat de tijd van de kaart is, zodat hij die blijft volgen. */
+export function nieuweAfvalTijd(config, stand, groep, waarde) {
+  const moment = groep === "tijd_vandaag" ? "vandaag" : "morgen";
+  return waarde === afvalStandaardTijd(config, stand, moment) ? null : [String(waarde)];
 }
 
 /**
