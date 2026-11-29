@@ -8,6 +8,7 @@ Hier staat alleen wat de kaart niet kan bewaren:
 | `aan` | per melding, per persoon: krijgt hij hem? Standaard ja |
 | `buiten` | per melding: voor welke ophaaldag iemand "Staat buiten" tikte, en wie |
 | `verstuurd` | per melding, per moment: op welke dag hij al is uitgegaan |
+| `verstuurd_per` | per melding, per moment, per persoon: hetzelfde, sinds 0.146.0 ieder een eigen tijd kiest |
 | `leidend` | per melding: van welk dashboard de instellingen gelden |
 | `keuzes` | per melding, per persoon: wat hij ervan wil (sinds 0.86.0, de robotstofzuiger; sinds 0.87.0 ook afval; sinds 0.109.0 de camera; sinds 0.145.0 de tijden van de garagedeur) |
 | `gezien` | per afvalmelding: elke bak die de sensor ooit noemde (sinds 0.87.0), om uit te kunnen kiezen |
@@ -51,7 +52,7 @@ class MeldingOpslag:
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self._data: dict[str, Any] = {"aan": {}, "buiten": {}, "verstuurd": {}, "leidend": {}, "keuzes": {}, "gezien": {}, "garage": {}, "auto": {}, "auto_laden": {}}
+        self._data: dict[str, Any] = {"aan": {}, "buiten": {}, "verstuurd": {}, "leidend": {}, "keuzes": {}, "gezien": {}, "garage": {}, "auto": {}, "auto_laden": {}, "verstuurd_per": {}}
 
     async def async_load(self) -> None:
         rauw = await self._store.async_load()
@@ -80,6 +81,9 @@ class MeldingOpslag:
         # Sinds 0.142.0, idem.
         if isinstance(rauw.get("auto_laden"), dict):
             self._data["auto_laden"] = rauw["auto_laden"]
+        # Sinds 0.146.0, idem.
+        if isinstance(rauw.get("verstuurd_per"), dict):
+            self._data["verstuurd_per"] = rauw["verstuurd_per"]
 
     @callback
     def _bewaar(self) -> None:
@@ -132,6 +136,29 @@ class MeldingOpslag:
     @callback
     def zet_verstuurd(self, melding: str, moment: str, datum: str) -> None:
         self._data["verstuurd"].setdefault(melding, {})[moment] = datum
+        self._bewaar()
+
+    @callback
+    def verstuurd_voor(self, melding: str, moment: str, persoon: str) -> str | None:
+        """Op welke dag deze persoon de melding van dit moment al kreeg (sinds 0.146.0).
+
+        Staat er voor dit moment nog niets per persoon (een opslag van daarvoor), dan geldt wat het huis kreeg: zo levert
+        de uitgave op de avond zelf geen tweede melding op voor wie daarna een latere tijd kiest.
+        """
+        per = self._data["verstuurd_per"].get(melding, {}).get(moment)
+        if not isinstance(per, dict):
+            return self.verstuurd(melding, moment)
+        return per.get(persoon)
+
+    @callback
+    def alle_verstuurd_per(self, melding: str) -> dict[str, dict[str, str]]:
+        return {m: dict(v) for m, v in self._data["verstuurd_per"].get(melding, {}).items() if isinstance(v, dict)}
+
+    @callback
+    def zet_verstuurd_voor(self, melding: str, moment: str, personen: list[str], datum: str) -> None:
+        per = self._data["verstuurd_per"].setdefault(melding, {}).setdefault(moment, {})
+        for persoon in personen:
+            per[persoon] = datum
         self._bewaar()
 
     # ---------------------------------------------------------------- leidend

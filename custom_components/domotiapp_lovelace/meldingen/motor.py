@@ -29,6 +29,9 @@ en niet als notify-entiteit gekozen.
 Is de melding van vanavond al verstuurd, dan levert een latere tijd vandaag
 niets meer op. Dat is met opzet: wie om 21:00 de tijd van 19:30 naar 22:00 zet,
 wil morgen om 22:00 een melding, niet vanavond een tweede aan het hele huis.
+Sinds 0.146.0 kiest ieder een eigen tijd (`afval.tijd_voor`), en geldt dit per
+persoon (`verstuurd_per`): wie hem vandaag kreeg, krijgt hem niet nog een keer;
+wie om 21:00 aan de beurt is, krijgt hem ook als het huis om 19:30 al ging.
 Om te kijken of het werkt is er de PROEF (de knop in de pop-up van een
 persoon): die gaat alleen naar die persoon, telt niet als verstuurd, en heeft
 een eigen tag, zodat hij de echte melding op de telefoon niet vervangt.
@@ -310,15 +313,23 @@ class Motor:
         except Exception:  # noqa: BLE001 - de auto houdt het afval niet tegen
             _LOGGER.exception("Automelding: de klok liep vast")
         klok = nu.strftime("%H:%M")
-        if not any(m.tijden.get(mo) == klok for m in self.meldingen.values() for mo in MOMENTEN):
+        if not any(self._wie_nu(m, mo, klok) for m in self.meldingen.values() for mo in MOMENTEN):
             return
         # Vers lezen: een kaart die net is weggehaald hoort niets meer te sturen.
         await self.async_herlees()
         for melding in list(self.meldingen.values()):
             for moment in MOMENTEN:
-                if melding.tijden.get(moment) == klok:
-                    uitkomst = await self.async_verstuur(melding.id, moment, nu)
-                    _LOGGER.debug("Melding %s (%s): %s", melding.id, moment, uitkomst)
+                if personen := self._wie_nu(melding, moment, klok):
+                    uitkomst = await self.async_verstuur(melding.id, moment, nu, personen=personen)
+                    _LOGGER.debug("Melding %s (%s) voor %s: %s", melding.id, moment, ", ".join(personen), uitkomst)
+
+    @callback
+    def _wie_nu(self, melding: Melding, moment: str, klok: str) -> list[str]:
+        """Wie de afvalmelding van dit moment om `klok` krijgt: zijn eigen tijd, anders die van de kaart (sinds 0.146.0)."""
+        standaard = melding.tijden.get(moment)
+        if melding.soort != SOORT_AFVAL or not standaard:
+            return []
+        return [p for p in melding.personen if afval.tijd_voor(standaard, self.opslag.keuze(melding.id, p), moment) == klok]
 
     async def async_verstuur(
         self,
@@ -328,8 +339,11 @@ class Motor:
         *,
         proef: bool = False,
         alleen: str | None = None,
+        personen: list[str] | None = None,
     ) -> dict[str, Any]:
         """Stuur de melding van dit moment. Geeft terug wat er gebeurde en waarom.
+
+        `personen`: alleen naar hen, de personen wier tijd het nu is (sinds 0.146.0). Zonder: iedereen op de kaart.
 
         `proef` slaat de controles op tijd over (al verstuurd, staat al buiten)
         en stuurt ook als er niets opgehaald wordt, met een voorbeeld. Zo kan de
@@ -374,7 +388,12 @@ class Motor:
                 return {"reden": t(self.hass, "Geen sensor voor morgen")}
             if not namen:
                 return {"reden": t(self.hass, "Er wordt niets opgehaald")}
-            if self.opslag.verstuurd(ident, moment) == vandaag.isoformat():
+            # Per persoon (sinds 0.146.0): een herstart om 19:30:10 stuurt niet nog een keer.
+            personen = [
+                p for p in (personen if personen is not None else melding.personen)
+                if self.opslag.verstuurd_voor(ident, moment, p) != vandaag.isoformat()
+            ]
+            if not personen:
                 return {"reden": t(self.hass, "Vandaag al verstuurd")}
             buiten = self.opslag.buiten(ident)
             if moment == MOMENT_VANDAAG and buiten and buiten.get("datum") == ophaaldag.isoformat():
@@ -400,7 +419,7 @@ class Motor:
             ontvangers = [(alleen, titel, tekst)]
         else:
             ontvangers = []
-            for p in melding.personen:
+            for p in personen if personen is not None else melding.personen:
                 if not self.opslag.aan(ident, p):
                     continue
                 # Sinds 0.87.0 kiest ieder zelf wanneer en welke bakken. De
@@ -443,6 +462,7 @@ class Motor:
 
         if not proef:
             self.opslag.zet_verstuurd(ident, moment, vandaag.isoformat())
+            self.opslag.zet_verstuurd_voor(ident, moment, personen or [], vandaag.isoformat())
         self._meld(ident)
         return {"verstuurd": gelukt, "zonder_telefoon": zonder, "titel": titel, "tekst": tekst}
 

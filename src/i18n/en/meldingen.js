@@ -142,11 +142,11 @@ export const MELDINGEN = {
     "A reminder to put the bin out: the evening before and the morning itself, with a 'Put out' button in the notification.",
   "De sensor die zegt wat er MORGEN opgehaald wordt, zoals sensor.mijnafvalwijzer_morgen, of een agenda met elke ophaling als afspraak en de soort als titel. Leeg laten: geen melding de avond ervoor.":
     "The sensor that says what is collected TOMORROW, such as sensor.mijnafvalwijzer_morgen, or a calendar with each collection as an event and the type as its title. Leave empty: no notification the evening before.",
-  "Standaard 19:30.": "Default 19:30.",
+  "De standaard; ieder kan in zijn pop-up een eigen tijd kiezen. Leeg is 19:30.": "The default; everyone can choose their own time in their pop-up. Empty is 19:30.",
   "De sensor die zegt wat er VANDAAG opgehaald wordt, of dezelfde agenda. Leeg laten: geen melding op de dag zelf.":
     "The sensor that says what is collected TODAY, or the same calendar. Leave empty: no notification on the day itself.",
-  "Standaard 07:30. Vervalt als iemand de avond ervoor in de melding op 'Staat buiten' tikte.":
-    "Default 07:30. Skipped if someone tapped 'Put out' in the notification the evening before.",
+  "De standaard; ieder kan in zijn pop-up een eigen tijd kiezen. Leeg is 07:30. Vervalt als iemand de avond ervoor in de melding op 'Staat buiten' tikte.":
+    "The default; everyone can choose their own time in their pop-up. Empty is 07:30. Skipped if someone tapped 'Put out' in the notification the evening before.",
   "DomotiApp Meldingen": "DomotiApp Notifications",
 
   // meldingen-scherm.js
@@ -185,8 +185,8 @@ export const MELDINGEN = {
   "Wanneer": "When",
   "Welke bakken": "Which bins",
   "Bakken om uit te kiezen": "Bins to choose from",
-  "Ieder kiest in zijn pop-up zelf wanneer en welke bakken. De bakken leert de kaart vanzelf zodra de sensor ze noemt; vul ze hier in om ze meteen te kunnen kiezen.":
-    "Each person picks when and which bins in their own pop-up. The card learns the bins as soon as the sensor mentions them; fill them in here to be able to pick them right away.",
+  "Ieder kiest in zijn pop-up zelf wanneer, hoe laat en welke bakken. De bakken leert de kaart vanzelf zodra de sensor ze noemt; vul ze hier in om ze meteen te kunnen kiezen.":
+    "Each person picks when, what time and which bins in their own pop-up. The card learns the bins as soon as the sensor mentions them; fill them in here to be able to pick them right away.",
   "De avond ervoor": "The evening before",
   "De ochtend zelf": "That morning",
 
@@ -209,6 +209,9 @@ export const MELDINGEN = {
   "Dicht · melding na {n} min open": "Closed · notification after {n} min open",
   "Contact niet bereikbaar": "Contact unavailable",
   "Weer melden": "Notify again",
+  // Afval per persoon: de tijd (0.146.0)
+  "Avond ervoor om": "Evening before at",
+  "Ochtend zelf om": "Morning itself at",
   // Per persoon (0.145.0)
   "Eerste melding na": "First notification after",
   "Daarna elke": "Then every",

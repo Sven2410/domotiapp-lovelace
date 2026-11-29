@@ -67,6 +67,8 @@ import {
   afvalBakken,
   afvalKeuze,
   afvalMomenten,
+  afvalTijdKeuzes,
+  nieuweAfvalTijd,
   afvalRegel,
   cameraKeuze,
   cameraRegel,
@@ -357,6 +359,9 @@ class MeldingenCard extends DacCard {
       waarden = nieuweCameraKeuze(vorig, persoon, groep, waarde, aan);
     } else if (soort === "auto") {
       waarden = nieuweKeuze(autoGebeurtenissen(c), autoKeuze(c, vorig, persoon), waarde, aan);
+    } else if (groep === "tijd_morgen" || groep === "tijd_vandaag") {
+      if (!aan) return;
+      waarden = nieuweAfvalTijd(c, vorig, groep, waarde);
     } else if (groep === "bakken_niet") {
       waarden = nieuwNiet(afvalKeuze(c, vorig, persoon).bakkenNiet, waarde, aan);
     } else if (groep === "momenten") {
@@ -441,7 +446,7 @@ class MeldingenCard extends DacCard {
   }
 
   /**
-   * De keuzes onder afval (0.87.0): wanneer, en welke bakken. De bakken kent de
+   * De keuzes onder afval (0.87.0): wanneer, welke bakken, en sinds 0.146.0 hoe laat. De bakken kent de
    * kaart uit de editor en uit wat de server de sensor zag noemen; zolang dat
    * er minder dan twee zijn, staat de groep er niet.
    */
@@ -470,6 +475,7 @@ class MeldingenCard extends DacCard {
         opties: bakken.map((b) => ({ id: b, naam: b, aan: !niet.has(b.toLowerCase()) })),
       });
     }
+    groepen.push(...afvalTijdKeuzes(c, stand, persoon));
     return groepen;
   }
 
@@ -910,13 +916,13 @@ class MeldingenEditor extends DacEditor {
       afval_morgen: t(
         "De sensor die zegt wat er MORGEN opgehaald wordt, zoals sensor.mijnafvalwijzer_morgen, of een agenda met elke ophaling als afspraak en de soort als titel. Leeg laten: geen melding de avond ervoor."
       ),
-      tijd_morgen: t("Standaard 19:30."),
+      tijd_morgen: t("De standaard; ieder kan in zijn pop-up een eigen tijd kiezen. Leeg is 19:30."),
       afval_vandaag: t(
         "De sensor die zegt wat er VANDAAG opgehaald wordt, of dezelfde agenda. Leeg laten: geen melding op de dag zelf."
       ),
-      tijd_vandaag: t("Standaard 07:30. Vervalt als iemand de avond ervoor in de melding op 'Staat buiten' tikte."),
+      tijd_vandaag: t("De standaard; ieder kan in zijn pop-up een eigen tijd kiezen. Leeg is 07:30. Vervalt als iemand de avond ervoor in de melding op 'Staat buiten' tikte."),
       afval_bakken: t(
-        "Ieder kiest in zijn pop-up zelf wanneer en welke bakken. De bakken leert de kaart vanzelf zodra de sensor ze noemt; vul ze hier in om ze meteen te kunnen kiezen."
+        "Ieder kiest in zijn pop-up zelf wanneer, hoe laat en welke bakken. De bakken leert de kaart vanzelf zodra de sensor ze noemt; vul ze hier in om ze meteen te kunnen kiezen."
       ),
       stofzuiger: t(
         "Een melding als de robot klaar is, een storing heeft, water of een lege tank nodig heeft, of als een onderdeel aan de beurt is."

@@ -153,6 +153,17 @@ def bericht(moment: str, namen: list[str], taal: str = NL) -> tuple[str, str]:
     )
 
 
+# Per persoon een eigen tijd (sinds 0.146.0), in `keuzes` als lijst van één waarde. De eigenaar, 27 november 2026: "ik wil
+# dat elke melding zo ingesteld kan worden"; voor afval koos hij de tijden. Wat iemand niet koos, komt van de kaart.
+KEUZE_TIJD = {"vandaag": "tijd_vandaag", "morgen": "tijd_morgen"}
+
+
+def tijd_voor(standaard: str, keuze: dict[str, list[str]], moment: str) -> str:
+    """De tijd waarop deze persoon de melding van dit moment krijgt: zijn keuze als die deugt, anders de kaart."""
+    eigen = keuze.get(KEUZE_TIJD.get(moment, ""))
+    return (tijd_geldig(eigen[0]) if isinstance(eigen, list) and eigen else None) or standaard
+
+
 def tijd_geldig(tijd: str | None) -> str | None:
     """"7:30", "07:30" of "07:30:00" als "07:30", of None."""
     m = re.match(r"^\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*$", str(tijd or ""))
