@@ -140,6 +140,13 @@ GEBRUIKER. Bij een installatie in het Nederlands met één gebruiker in het
 Engels zijn de kaarten van die gebruiker dus Engels en de pushmeldingen
 Nederlands. Wie dat niet wil, zet de keuze vast.
 
+**Het infoscherm volgt de installatie** (sinds 0.147.0). Een tablet aan de muur heeft een browser die op een andere
+taal kan staan dan het huis; bij een klant stond het scherm zo in het Engels terwijl Home Assistant Nederlands was. De
+eigenaar, 01-12-2026: "[de klant] is toch gewoon in het Nederlands?". Het infoscherm heeft daarom `static
+taalVanInstallatie = true`, en zolang het in de pagina hangt, volgt Automatisch `hass.config.language`, voor de hele
+pagina (`volgInstallatie` in `src/taal.js`). Voor de hele pagina, want twee kaarten met elk een eigen taal zouden elkaar
+bij elke `hass` om en om laten opbouwen. Het beheer volgt gewoon de gebruiker.
+
 Wat de server vertaalt:
 - de afvalmelding (titel, tekst, de knop "Put out" en de proef);
 - de tekst van de wekker en zijn regel "volgende keer";

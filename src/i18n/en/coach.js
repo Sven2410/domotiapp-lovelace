@@ -20,6 +20,7 @@ export const COACH = {
   "Gepauzeerd": "Paused",
   "Storing": "Fault",
   "Snel": "Fast",
+  "Nu laden": "Charge now",
   "Continu": "Continuous",
   "Zon": "Solar",
   "Planning": "Planning",
