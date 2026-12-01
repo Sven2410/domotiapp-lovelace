@@ -26,7 +26,8 @@ _spec.loader.exec_module(script)
 
 def test_wat_het_script_van_een_echt_antwoord_maakt() -> None:
     uit = script.maak(STEEKPROEF)
-    assert uit["velden"] == ["breedte", "lengte", "naam", "merk", "adres", "postcode", "plaats", "open", "brandstoffen"]
+    # `site` sinds 0.148.0 (brandstof_merk.py).
+    assert uit["velden"] == ["breedte", "lengte", "naam", "merk", "adres", "postcode", "plaats", "open", "brandstoffen", "site"]
     assert uit["licentie"].startswith("ODbL 1.0, © OpenStreetMap-bijdragers")
     namen = [s[2] for s in uit["stations"]]
     # De privépomp en die in Caribisch Nederland vallen af; een way telt met zijn midden; zonder naam of merk blijft hij.
@@ -35,6 +36,17 @@ def test_wat_het_script_van_een_echt_antwoord_maakt() -> None:
     assert tinq[6] == "Utrecht" and tinq[4] == "Thoriumweg 2"
     shell = next(s for s in uit["stations"] if s[2] == "Shell Lange Amerikaweg")
     assert shell[7] == "24/7" and "l" in shell[8]
+    # Shell heeft een website, maar doet niet mee met aanvullen: geen `site`.
+    assert shell[9] == "" and tinq[9] == ""
+
+
+def test_site_alleen_voor_een_stationspagina_van_een_merk_dat_meedoet() -> None:
+    """**NIEUW GEDRAG** (0.148.0)."""
+    assert script.site_van("https://www.tinq.nl/tankstations/achterveld-hessenweg#default") == "/tankstations/achterveld-hessenweg"
+    assert script.site_van("https://www.argos.nl/tankstation/argos-limmen/") == "/tankstation/argos-limmen/"
+    assert script.site_van("https://www.tinq.nl") == ""
+    assert script.site_van("https://ok.nl/tankstations/ok-kadoelen/") == ""
+    assert script.site_van("https://www.tinq.nl.example.com/tankstations/x") == ""
 
 
 def test_het_meegeleverde_bestand() -> None:

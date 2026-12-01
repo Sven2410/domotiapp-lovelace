@@ -13,8 +13,9 @@ De gegevens zijn van de OpenStreetMap-bijdragers, onder de Open Database License
 (`bron`, `licentie`), en de kaart toont "© OpenStreetMap-bijdragers". Zie `gegevens/LEESMIJ.md`.
 
 De vorm is compact, want de kaart haalt het hele bestand: per station een rij met
-`[breedte, lengte, naam, merk, adres, postcode, plaats, openingstijden, brandstoffen]`. Brandstoffen zijn letters:
-d diesel, 9 Euro95 (of E10), 8 98, l LPG, a AdBlue, c CNG.
+`[breedte, lengte, naam, merk, adres, postcode, plaats, openingstijden, brandstoffen, site]`. Brandstoffen zijn letters:
+d diesel, 9 Euro95 (of E10), 8 98, l LPG, a AdBlue, c CNG. `site` (sinds 0.148.0) is het pad van de stationspagina uit
+`website`, alleen voor de merken die de integratie op een tik leest (`MERK_HOSTS`, zie brandstof_merk.py), en verder leeg.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from __future__ import annotations
 from datetime import date
 import json
 from pathlib import Path
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -29,7 +31,10 @@ import urllib.request
 OVERPASS = "https://overpass-api.de/api/interpreter"
 VRAAG = '[out:json][timeout:120];area["ISO3166-1"="NL"][admin_level=2]->.nl;nwr["amenity"="fuel"](area.nl);out center tags;'
 UIT = Path(__file__).resolve().parent.parent / "custom_components" / "domotiapp_lovelace" / "gegevens" / "tankstations-nl.json"
-VELDEN = ["breedte", "lengte", "naam", "merk", "adres", "postcode", "plaats", "open", "brandstoffen"]
+VELDEN = ["breedte", "lengte", "naam", "merk", "adres", "postcode", "plaats", "open", "brandstoffen", "site"]
+# De hosts van `MERKEN` in brandstof_merk.py, en het pad van een stationspagina (`SITE_PAD` daar).
+MERK_HOSTS = {"www.tinq.nl", "tinq.nl", "www.argos.nl", "argos.nl"}
+SITE_PAD = re.compile(r"^/tankstations?/[a-z0-9]+(?:-[a-z0-9]+)*/?$")
 BRANDSTOF = {"d": ("fuel:diesel",), "9": ("fuel:octane_95", "fuel:e10"), "8": ("fuel:octane_98",), "l": ("fuel:lpg",),
              "a": ("fuel:adblue",), "c": ("fuel:cng",)}
 
@@ -57,7 +62,14 @@ def station(el: dict) -> list | None:
     naam = tags.get("name") or tags.get("branch") or merk
     soorten = "".join(k for k, sleutels in BRANDSTOF.items() if any(tags.get(s) == "yes" for s in sleutels))
     return [round(plek["lat"], 5), round(plek["lon"], 5), naam, merk, straat, tags.get("addr:postcode") or "",
-            tags.get("addr:city") or "", tags.get("opening_hours") or "", soorten]
+            tags.get("addr:city") or "", tags.get("opening_hours") or "", soorten, site_van(tags.get("website") or "")]
+
+
+def site_van(website: str) -> str:
+    """Het pad van een stationspagina van een merk dat de integratie leest, anders leeg."""
+    adres = urllib.parse.urlparse(website.strip())
+    pad = adres.path.lower()
+    return pad if (adres.hostname or "").lower() in MERK_HOSTS and SITE_PAD.match(pad) else ""
 
 
 def maak(osm: dict) -> dict:

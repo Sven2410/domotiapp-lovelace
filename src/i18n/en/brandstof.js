@@ -40,6 +40,8 @@ export const BRANDSTOF = {
   "Route": "Directions",
   "Tankstation": "Petrol station",
   "Dag en nacht open": "Open day and night",
+  "Aangevuld van de site van {merk}": "Completed from the {merk} website",
+  "Opzoeken bij {merk}…": "Looking it up at {merk}…",
   "Openingstijden onbekend": "Opening hours unknown",
   "Brandstoffen onbekend": "Fuels unknown",
 };
