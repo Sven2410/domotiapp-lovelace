@@ -35,7 +35,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
 from . import loader, migratie, resource, websocket
-from . import agenda, automatisering, bewaking, brandstof, infoscherm, meldingen, nieuws
+from . import agenda, automatisering, bewaking, brandstof, brandstof_merk, infoscherm, meldingen, nieuws
 from .alarm import afvuren as alarm_afvuren
 from .alarm import meldingen as alarm_meldingen
 from .alarm import planner as alarm_planner_mod
@@ -147,6 +147,8 @@ async def _async_zet_commandos_klaar(hass: HomeAssistant, data: dict) -> None:
     nieuws.async_zet_op(hass)
     # De brandstofkaart (0.143.0): de adviesprijzen, alleen opgehaald als een kaart erom vraagt.
     brandstof.async_zet_op(hass)
+    # En een tankstation aanvullen vanaf de site van zijn merk, op een tik (0.148.0, brandstof_merk.py).
+    brandstof_merk.async_zet_op(hass, Path(__file__).parent)
     # De agendakaart: agenda's toevoegen namens de klant, en onthouden welke (agenda.py).
     await agenda.async_zet_op(hass)
 

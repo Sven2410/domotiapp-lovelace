@@ -34,6 +34,8 @@
  * Een prijs per pomp is er niet; daar is in Nederland geen open bron voor, en de eigenaar wil hem niet.
  *
  * Weet OpenStreetMap de openingstijden of de brandstoffen niet, dan staat er "onbekend" en niet niets (sinds 0.144.1).
+ * Sinds 0.148.0 vraagt de kaart dan bij een TinQ of Argos de server om het aan te vullen vanaf de site van het merk
+ * (`brandstof_merk.py`), met de naam van het merk eronder als bron. Lukt dat niet, dan blijft "onbekend" staan.
  * De eigenaar zag bij een pomp alleen naam, adres en Route, en vroeg: *"waarom geen openingstijden en welke
  * brandstof?"* Een lege plek zegt niet dát het ontbreekt. Een derde van de stations heeft geen openingstijden, twee
  * derde geen brandstoffen.
@@ -44,7 +46,18 @@ import leafletCss from "leaflet/dist/leaflet.css";
 import { escapeHtml } from "../base.js";
 import { resolve } from "../icons.js";
 import { t } from "../taal.js";
-import { normaal, routeLink, stationNaam, stationRegels, stationUit, zoekStations } from "./brandstof-logica.js";
+import {
+  MERK_SITES,
+  aangevuld,
+  kanAanvullen,
+  merkSite,
+  normaal,
+  routeLink,
+  stationNaam,
+  stationRegels,
+  stationUit,
+  zoekStations,
+} from "./brandstof-logica.js";
 
 export const STATIONS_URL = "/domotiapp_lovelace/gegevens/tankstations-nl.json";
 const NEDERLAND = { lat: 52.2, lon: 5.3, zoom: 7 };
@@ -57,7 +70,8 @@ export function laadStations() {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
     })
-    .then((d) => ({ datum: d.datum, stations: (d.stations ?? []).map((rij) => stationUit(rij, d.velden)) }))
+    // `nr` is de plek in het bestand: zo vraagt de kaart de server om een station, nooit met een adres (brandstof_merk.py).
+    .then((d) => ({ datum: d.datum, stations: (d.stations ?? []).map((rij, nr) => ({ ...stationUit(rij, d.velden), nr })) }))
     .catch((fout) => {
       stationsBelofte = null;
       throw fout;
@@ -137,6 +151,7 @@ export const pompenCss = /* css */ `
     font-size: 11.5px; padding: 2px 8px; border-radius: var(--dac-radius-pill);
     border: 1px solid var(--dac-border); color: var(--dac-ink-2);
   }
+  .pompen .station .bron { font-size: 11.5px; color: var(--dac-ink-3); text-decoration: none; }
   .pompen .station .route { align-self: flex-start; font-size: 13px; font-weight: 600; color: var(--dac-accent-hi); text-decoration: none; padding: 4px 0; }
   .pompen .osm { font-size: 10.5px; color: var(--dac-ink-3); }
 `;
@@ -293,8 +308,9 @@ export class Pompenkaart {
     this.kaart.meet?.();
   }
 
-  kies_(s, vliegen) {
+  kies_(s, vliegen, klaar = false) {
     if (!s) return;
+    if (s.merkAntwoord_) s = aangevuld(s, s.merkAntwoord_);
     this.gekozen = s;
     const kaart = this.map;
     if (kaart) {
@@ -304,6 +320,15 @@ export class Pompenkaart {
     }
     const vak = this.vak.querySelector(".station");
     const regels = stationRegels(s);
+    // Eén keer per station vragen: `merkAntwoord_` staat op het station in de lijst (`this.stations`).
+    const origineel = this.stations?.[s.nr];
+    const vraag = !klaar && origineel && !origineel.merkAntwoord_ && kanAanvullen(s);
+    const merk = MERK_SITES[merkSite(s)];
+    const bron = s.bron?.naam
+      ? `<a class="bron" href="${escapeHtml(s.bron.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("Aangevuld van de site van {merk}", { merk: s.bron.naam }))}</a>`
+      : vraag
+        ? `<span class="bron">${escapeHtml(t("Opzoeken bij {merk}…", { merk }))}</span>`
+        : "";
     const adres = [s.adres, [s.postcode, s.plaats].filter(Boolean).join(" ")].filter(Boolean).join(", ");
     vak.hidden = false;
     vak.innerHTML = `
@@ -316,7 +341,24 @@ export class Pompenkaart {
           ? `<span class="soorten">${regels.brandstoffen.soorten.map((b) => `<span class="soort">${escapeHtml(b)}</span>`).join("")}</span>`
           : `<span class="o" data-onbekend>${escapeHtml(regels.brandstoffen.tekst)}</span>`
       }
+      ${bron}
       <a class="route" href="${escapeHtml(routeLink(s))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("Route"))}</a>`;
     this.kaart.meet?.();
+    if (vraag) this.vulAan_(s);
+  }
+
+  /** Vraag de server de site van het merk te lezen, en teken het station opnieuw als het er nog staat. */
+  async vulAan_(s) {
+    const bron = this.stations?.[s.nr];
+    let antwoord = null;
+    try {
+      antwoord = await this.kaart.hass?.connection?.sendMessagePromise({ type: "domotiapp_lovelace/brandstof/station", station: s.nr });
+    } catch {
+      antwoord = null;
+    }
+    // Ook een "niet gevonden" onthouden, zodat een tweede tik niets vraagt; een fout niet.
+    if (bron && antwoord) bron.merkAntwoord_ = antwoord;
+    if (this.dood || this.gekozen?.nr !== s.nr) return;
+    this.kies_(bron ?? s, false, true);
   }
 }

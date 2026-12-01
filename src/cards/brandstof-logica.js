@@ -253,5 +253,39 @@ export function stationRegels(s) {
   };
 }
 
+/**
+ * De merken waarvan de server een station op een tik aanvult vanaf hun site (0.148.0, `brandstof_merk.py`). Dezelfde
+ * regel als `merk_van` daar: het eerste woord van het merk, anders van de naam.
+ */
+export const MERK_SITES = { tinq: "TinQ", argos: "Argos" };
+
+export function merkSite(s) {
+  for (const tekst of [s?.merk, s?.naam]) {
+    const woord = normaal(tekst).split(" ")[0];
+    if (woord && woord in MERK_SITES) return woord;
+  }
+  return null;
+}
+
+/** Vraag de server erom: alleen als er iets onbekend is, het merk meedoet, en het station een nummer heeft. */
+export function kanAanvullen(s) {
+  const regels = stationRegels(s);
+  return Number.isInteger(s?.nr) && merkSite(s) !== null && (!regels.open.bekend || !regels.brandstoffen.bekend);
+}
+
+/**
+ * Het station met wat de site van het merk zei, alleen waar OpenStreetMap het niet wist. `bron` zegt waar het vandaan
+ * kwam; zonder iets nieuws blijft het station zoals het was.
+ */
+export function aangevuld(s, antwoord) {
+  if (!antwoord?.gevonden) return s;
+  const open = s.open || String(antwoord.open ?? "");
+  const brandstoffen = s.brandstoffen?.length
+    ? s.brandstoffen
+    : [...String(antwoord.brandstoffen ?? "")].map((l) => BRANDSTOF_LETTERS[l]).filter(Boolean);
+  if (open === s.open && brandstoffen === s.brandstoffen) return s;
+  return { ...s, open, brandstoffen, bron: { naam: String(antwoord.bron ?? ""), url: String(antwoord.url ?? "") } };
+}
+
 /** Een routelink die op een telefoon de kaarten-app opent. */
 export const routeLink = (s) => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
