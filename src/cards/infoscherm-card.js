@@ -1107,6 +1107,9 @@ export class InfoschermCard extends DacCard {
      thema van de integratie dus niet: het hangt aan een muur, niet op een
      dashboard. Zie `volgtThema` in base.js. */
   static volgtThema = false;
+  /* Op Automatisch de taal van Home Assistant zelf, niet die van de browser van de tablet (sinds 0.147.0, zie
+     `volgInstallatie` in taal.js). */
+  static taalVanInstallatie = true;
 
   constructor() {
     super();

@@ -1055,6 +1055,9 @@ Gemeten tegen HA 2026.8 op 12 oktober 2026, met drie echte accounts
   niet beheren." Beheren vanaf de iPad zelf kan dus niet; dat doet de receptie
   vanaf haar eigen pc of telefoon.
 
+**En met de taal van Home Assistant, niet met die van de tablet** (sinds 0.147.0): op Automatisch volgt het scherm
+`hass.config.language`, voor de hele pagina; de andere kaarten volgen de gebruiker. Zie `docs/taal.md`.
+
 **Het scherm rekent met de klok van Home Assistant, niet met die van de tablet** (sinds 0.105.0, `src/wandklok.js`). Bij een
 klant stond de tablet op een andere tijdzone en het scherm op 8:30 in plaats van 9:30; de eigenaar: "tijd van HA inderdaad".
 Elk "nu" in `infoscherm-card.js` is `this.nu_()`. Een tijdstip met tijdzone gaat erin met `wand_`, en wat naar Home Assistant

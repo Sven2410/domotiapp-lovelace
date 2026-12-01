@@ -44,6 +44,8 @@ const alsInstelling = (waarde) => (TALEN.includes(waarde) ? waarde : null);
 
 let instelling_ = alsInstelling(globalThis[GLOBALE]) ?? "auto";
 let haTaal_ = "";
+let installatieTaal_ = "";
+let opInstallatie_ = 0;
 let taal_ = "nl";
 const volgers = new Set();
 
@@ -62,8 +64,16 @@ export function taalVoor(instelling, haTaal) {
   return String(haTaal ?? "").toLowerCase().startsWith("en") ? "en" : "nl";
 }
 
+/**
+ * De taal van Home Assistant die Automatisch volgt: die van de GEBRUIKER (zijn profiel, of zijn browser), behalve als er
+ * een kaart in de pagina hangt die de taal van de INSTALLATIE vraagt (`volgInstallatie`). Dat is het infoscherm: een
+ * tablet aan de muur, waarvan de browser op een andere taal kan staan dan het huis. De eigenaar, 01-12-2026, over een
+ * scherm in het Engels bij een klant met Home Assistant in het Nederlands: "[de klant] is toch gewoon in het Nederlands?".
+ */
+const haTaalNu = () => (opInstallatie_ > 0 && installatieTaal_ ? installatieTaal_ : haTaal_);
+
 function herbereken() {
-  const nieuw = taalVoor(instelling_, haTaal_);
+  const nieuw = taalVoor(instelling_, haTaalNu());
   if (nieuw === taal_) return false;
   taal_ = nieuw;
   for (const fn of [...volgers]) {
@@ -94,9 +104,28 @@ export function zetInstelling(waarde) {
 /** De taal van Home Assistant, uit `hass`. Geeft true als de taal wisselde. */
 export function zieHass(hass) {
   const ha = hass?.locale?.language ?? hass?.language;
-  if (!ha || ha === haTaal_) return false;
-  haTaal_ = ha;
+  const installatie = hass?.config?.language;
+  if ((!ha || ha === haTaal_) && (!installatie || installatie === installatieTaal_)) return false;
+  if (ha) haTaal_ = ha;
+  if (installatie) installatieTaal_ = installatie;
   return herbereken();
+}
+
+/**
+ * Deze kaart wil de taal van de installatie (`hass.config.language`) in plaats van die van de gebruiker, zolang hij in de
+ * pagina hangt. Geldt voor de hele pagina: twee kaarten die elk hun eigen taal zetten, zouden elkaar bij elke `hass` om
+ * en om opnieuw laten opbouwen. Geeft de functie terug die het weer loslaat.
+ */
+export function volgInstallatie() {
+  opInstallatie_ += 1;
+  herbereken();
+  let los = false;
+  return () => {
+    if (los) return;
+    los = true;
+    opInstallatie_ -= 1;
+    herbereken();
+  };
 }
 
 /**
@@ -155,9 +184,11 @@ export function getal(waarde, decimalen = 1) {
 }
 
 /** Alleen voor de toetsen: begin opnieuw, zonder volgers. */
-export function _reset({ instelling = "auto", ha = "" } = {}) {
+export function _reset({ instelling = "auto", ha = "", installatie = "" } = {}) {
   volgers.clear();
   instelling_ = instelling;
   haTaal_ = ha;
-  taal_ = taalVoor(instelling_, haTaal_);
+  installatieTaal_ = installatie;
+  opInstallatie_ = 0;
+  taal_ = taalVoor(instelling_, haTaalNu());
 }

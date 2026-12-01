@@ -55,7 +55,9 @@ export const STANDEN = {
  * knoppen (`modusRegel`). De select houdt zijn vier opties.
  */
 export const MODI = [
-  { sleutel: "snel", label: nt("Snel"), icoon: "bolt" },
+  // "Nu laden" sinds 0.147.0; de eigenaar koos het op 01-12-2026 boven "Snel", dat leest als harder laden terwijl de
+  // knop het laden meteen start. De sleutel blijft `snel`, die is van de coach.
+  { sleutel: "snel", label: nt("Nu laden"), icoon: "bolt" },
   { sleutel: "continu", label: nt("Continu"), icoon: "plug" },
   { sleutel: "zon", label: nt("Zon"), icoon: "sun" },
 ];

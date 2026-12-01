@@ -16,9 +16,9 @@
  *    er verder te weten is: klaar om, nog zoveel kWh, het vermogen nu.
  *    Weet de coach de accustand niet, dan de vraag "Hoe vol is de auto nu?"
  *    met een veld en Doorgeven (coach 0.117.0).
- * 3. De modus (Planning / Snel / Continu / Zon) en Pauze. Een modus anders dan
+ * 3. De modus (Planning / Nu laden / Continu / Zon) en Pauze. Een modus anders dan
  *    planning, en pauze, gelden tot de kabel eruit gaat; dat staat erbij.
- *    Snel, Continu, Zon en Pauze kunnen per kaart uit (`knoppen`, sinds 0.88.0).
+ *    Nu laden, Continu, Zon en Pauze kunnen per kaart uit (`knoppen`, sinds 0.88.0).
  * 4. Het schema: aan/uit, klaar om, en laden tot. Met een weekschema toont de
  *    kaart de week, en wordt er in de coach bewerkt (afgesproken op
  *    11 oktober 2026).
@@ -83,7 +83,7 @@ import { nt, t } from "../taal.js";
 
 const klok = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
-/** De modus als woord in een zin ("snel"); een modus zonder knop zoals de coach hem noemt. */
+/** De modus als woord in een zin ("nu laden"); een modus zonder knop zoals de coach hem noemt. */
 const modusWoord = (sleutel) => {
   const m = MODI.find((x) => x.sleutel === sleutel);
   return m ? t(m.label).toLowerCase() : String(sleutel);

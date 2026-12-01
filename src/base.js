@@ -24,7 +24,7 @@
 
 import { baseCss, sheet, themaCss, tokens } from "./theme.js";
 import { isLicht, meetOpnieuw, volgThema } from "./thema.js";
-import { nt, t, volgTaal, zieHass } from "./taal.js";
+import { nt, t, volgInstallatie, volgTaal, zieHass } from "./taal.js";
 import { entitiesChanged } from "./ha.js";
 import { opgegevenRijen, volgRaster } from "./rasterhoogte.js";
 import { meldAan, meldBadgeInKiezer, meldInKiezer } from "./registratie.js";
@@ -237,6 +237,7 @@ export class DacCard extends HTMLElement {
     this.hass_ = hass;
     // Vóór het bouwen, zodat een eerste opbouw al in de goede taal staat. Een
     // andere taal laat via volgTaal elke kaart opnieuw opbouwen, ook deze.
+    this.houdInstallatie_();
     zieHass(hass);
     // Een ander thema in Home Assistant (of een telefoon die 's avonds naar
     // donker gaat) komt binnen als een nieuwe `themes`. Dan opnieuw meten.
@@ -257,6 +258,7 @@ export class DacCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this.houdInstallatie_();
     if (!this.taalLos_) {
       // Home Assistant zet `hass` soms pas ná de config; zonder dit zou de
       // eerste opbouw in het Nederlands staan en meteen omslaan.
@@ -293,8 +295,32 @@ export class DacCard extends HTMLElement {
     this.themaLos_ = null;
     this.taalLos_?.();
     this.taalLos_ = null;
+    this.laatInstallatieLos_();
     this.destroy_();
     this.wired_ = false;
+  }
+
+  /**
+   * Het infoscherm volgt op Automatisch de taal van de installatie (`taalVanInstallatie`, zie `volgInstallatie` in
+   * taal.js). Al vanaf de eerste `hass`, die vóór het inhangen komt (valkuil 25): anders staat de eerste opbouw in de taal
+   * van de browser en slaat hij meteen om.
+   */
+  houdInstallatie_() {
+    if (!this.constructor.taalVanInstallatie) return;
+    clearTimeout(this.installatieWeg_);
+    this.installatieWeg_ = null;
+    if (!this.installatieLos_) this.installatieLos_ = volgInstallatie();
+  }
+
+  /** Pas een tel later loslaten: Home Assistant haalt een kaart soms uit de pagina en hangt hem meteen terug. */
+  laatInstallatieLos_() {
+    const los = this.installatieLos_;
+    if (!los) return;
+    this.installatieWeg_ = setTimeout(() => {
+      if (this.installatieLos_ !== los) return;
+      los();
+      this.installatieLos_ = null;
+    }, 0);
   }
 
   /** Draagt deze kaart nu het lichte thema? Voor kleuren die `paint()` zelf zet. */
