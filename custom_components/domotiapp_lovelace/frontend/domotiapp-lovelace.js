@@ -10757,7 +10757,7 @@ svg.leaflet-image-layer.leaflet-interactive path {\r
      iets anders doet dan het accent dragen -- precies zoals op de afvalkaart:
      grijs naast groen naast oranje is de enige manier om te zien welke er
      woensdag aan straat moet. */
-  .af { display: flex; flex-direction: column; gap: calc(8px * var(--s)); height: 100%; min-height: 0; }
+  .af { display: flex; flex-direction: column; gap: calc(8px * var(--s)); height: 100%; min-height: 0; container-type: inline-size; }
   .af-eerst {
     display: flex; align-items: center; gap: calc(12px * var(--s)); flex: 0 0 auto;
     padding: calc(10px * var(--s)) calc(14px * var(--s));
@@ -10775,10 +10775,23 @@ svg.leaflet-image-layer.leaflet-interactive path {\r
   /* Naam boven, datum eronder, elk op een eigen regel. Als losse woorden op \xE9\xE9n regel brak een smal blok
      midden in de datum af: "Restafval 27" met "nov" eronder (gemeld op 27 november 2026). */
   .af-eerst .af-t { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
-  .af-eerst .af-n { font-size: calc(19px * var(--s)); font-weight: 600; letter-spacing: -.02em; }
+  /* Een naam van \xE9\xE9n woord ("Restafval") kan niet afbreken. Past hij niet, dan liep hij onder het getal rechts door
+     (gemeld op 2 december 2026: de 9 van "9 dagen" stond op de l). Nu krijgt hij een beletselteken, en niet midden in
+     het woord een regel erbij: dat is op 27 november al geprobeerd en afgewezen. */
+  .af-eerst .af-n { font-size: calc(19px * var(--s)); font-weight: 600; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; }
   .af-eerst .af-t .af-w { font-size: calc(13px * var(--s)); color: var(--dac-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .af-eerst .af-d .af-w { font-size: calc(13px * var(--s)); color: var(--dac-ink-2); }
-  .af-eerst .af-d { font-size: calc(19px * var(--s)); font-weight: 600; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .af-eerst .af-d .af-w { font-size: calc(13px * var(--s)); font-weight: 400; color: var(--dac-ink-2); }
+  /* Het getal met "dagen" eronder, zodat de naam ernaast de breedte van "dagen" erbij krijgt. */
+  .af-eerst .af-d {
+    font-size: calc(19px * var(--s)); font-weight: 600; font-variant-numeric: tabular-nums; flex: 0 0 auto;
+    display: flex; flex-direction: column; align-items: center; line-height: 1.15;
+  }
+  /* Een smal vlak (een blok van 2x1 op een iPad): een kleiner icoon en minder ruimte, zodat "Restafval" heel blijft. */
+  @container (max-width: 239px) {
+    .af-eerst { gap: calc(8px * var(--s)); padding-left: calc(10px * var(--s)); padding-right: calc(10px * var(--s)); }
+    .af-eerst .af-ico { width: calc(30px * var(--s)); height: calc(30px * var(--s)); }
+    .af-eerst .af-ico svg { width: calc(18px * var(--s)); height: calc(18px * var(--s)); }
+  }
 
   .af-lijst { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
   .af-rij {
@@ -11163,7 +11176,7 @@ svg.leaflet-image-layer.leaflet-interactive path {\r
         <span class="af-n">${b(Mt(e.map(c=>c.naam)))}</span>
         <span class="af-w">${b(s)}</span>
       </span>
-      <span class="af-d">${b(i)}${o?` <span class="af-w">${o}</span>`:""}</span>
+      <span class="af-d"><span>${b(i)}</span>${o?`<span class="af-w">${o}</span>`:""}</span>
     </div>`}htmlAfvalKalender_(e){let t=E(),a=s=>s.charAt(0).toLocaleUpperCase(t)+s.slice(1),i=!0,o=I0(e).map(s=>{let l=s.dagen.map(d=>{let c=`<div class="af-kd" data-eerst="${i}">
           <span class="af-kd-d">${b(d.dag.toLocaleDateString(t,{weekday:"short",day:"numeric"}))}</span>
           <span class="af-kd-s">${d.soorten.map(p=>`<span class="af-kd-b" style="--bak:${this.afvalKleur_(p)}"><i></i>${b(p)}</span>`).join("")}</span>
@@ -13501,4 +13514,4 @@ svg.leaflet-image-layer.leaflet-interactive path {\r
           <span class="melding" hidden></span>
         </span>
       </div>
-      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" />`,this.gebouwd_=!0;let e=this.$('input[type="file"]');this.$(".kies").addEventListener("click",()=>e.click()),e.addEventListener("change",()=>{let a=e.files?.[0];e.value="",this.upload_(a)}),this.$(".leeg").addEventListener("click",()=>this.zet_(""));let t=this.$('input[type="text"]');t.addEventListener("change",()=>this.zet_(t.value.trim()))}teken_(){this.$(".kop").textContent=r(this.label_??"Afbeelding");let e=this.$('input[type="text"]');!(this.shadowRoot.activeElement===e)&&e.value!==this.value&&(e.value=this.value);let a=this.$(".voorbeeld");if(this.value){if(a.dataset.bron!==this.value){a.dataset.bron=this.value;let i=document.createElement("img");i.src=this.value,i.alt="",i.onerror=()=>{a.dataset.bron="",a.innerHTML=k(this.fallback_||"car")},a.replaceChildren(i)}}else a.dataset.bron!==""&&(a.dataset.bron="",a.innerHTML=k(this.fallback_||"car"))}zet_(e){this.value_=e,this.teken_(),this.dispatchEvent(new CustomEvent("value-changed",{detail:{value:e},bubbles:!0,composed:!0}))}melding_(e,t=!1){let a=this.$(".melding");a.textContent=e,a.dataset.fout=String(t),a.hidden=!e}async upload_(e){let t=uE(e);if(t)return this.melding_(t,!0);this.melding_(r("Bezig met uploaden\u2026")),this.$(".kies").disabled=!0;try{let a=new FormData;a.append("file",e);let i=this.hass?.auth?.data?.access_token??this.hass?.auth?.accessToken,o=await fetch("/api/image/upload",{method:"POST",body:a,headers:i?{Authorization:`Bearer ${i}`}:{}});if(!o.ok)throw new Error(r("Home Assistant antwoordde met {status}",{status:o.status}));let s=await o.json();if(!s?.id)throw new Error(r("Home Assistant gaf geen id terug."));this.zet_(pE(s.id)),this.melding_(r("Ge\xFCpload."))}catch(a){this.melding_(r("{fout}. Je kunt het pad ook zelf intypen, bijvoorbeeld /local/afbeelding.png.",{fout:a?.message??r("Uploaden lukte niet")}),!0)}finally{this.$(".kies").disabled=!1}}};ee("dac-foto-picker",nb);var nC="0.149.0";Jb(n=>console.warn(`domotiapp-lovelace: ${n}`));hb({eigenUrl:import.meta.url});console.info(`%c DOMOTIAPP-LOVELACE %c ${nC} `,"background:#026fa1;color:#e8e4de;font-weight:600;border-radius:3px 0 0 3px;padding:2px 6px","background:#12120f;color:#e8e4de;border-radius:0 3px 3px 0;padding:2px 6px");export{nC as VERSION};
+      <input type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" />`,this.gebouwd_=!0;let e=this.$('input[type="file"]');this.$(".kies").addEventListener("click",()=>e.click()),e.addEventListener("change",()=>{let a=e.files?.[0];e.value="",this.upload_(a)}),this.$(".leeg").addEventListener("click",()=>this.zet_(""));let t=this.$('input[type="text"]');t.addEventListener("change",()=>this.zet_(t.value.trim()))}teken_(){this.$(".kop").textContent=r(this.label_??"Afbeelding");let e=this.$('input[type="text"]');!(this.shadowRoot.activeElement===e)&&e.value!==this.value&&(e.value=this.value);let a=this.$(".voorbeeld");if(this.value){if(a.dataset.bron!==this.value){a.dataset.bron=this.value;let i=document.createElement("img");i.src=this.value,i.alt="",i.onerror=()=>{a.dataset.bron="",a.innerHTML=k(this.fallback_||"car")},a.replaceChildren(i)}}else a.dataset.bron!==""&&(a.dataset.bron="",a.innerHTML=k(this.fallback_||"car"))}zet_(e){this.value_=e,this.teken_(),this.dispatchEvent(new CustomEvent("value-changed",{detail:{value:e},bubbles:!0,composed:!0}))}melding_(e,t=!1){let a=this.$(".melding");a.textContent=e,a.dataset.fout=String(t),a.hidden=!e}async upload_(e){let t=uE(e);if(t)return this.melding_(t,!0);this.melding_(r("Bezig met uploaden\u2026")),this.$(".kies").disabled=!0;try{let a=new FormData;a.append("file",e);let i=this.hass?.auth?.data?.access_token??this.hass?.auth?.accessToken,o=await fetch("/api/image/upload",{method:"POST",body:a,headers:i?{Authorization:`Bearer ${i}`}:{}});if(!o.ok)throw new Error(r("Home Assistant antwoordde met {status}",{status:o.status}));let s=await o.json();if(!s?.id)throw new Error(r("Home Assistant gaf geen id terug."));this.zet_(pE(s.id)),this.melding_(r("Ge\xFCpload."))}catch(a){this.melding_(r("{fout}. Je kunt het pad ook zelf intypen, bijvoorbeeld /local/afbeelding.png.",{fout:a?.message??r("Uploaden lukte niet")}),!0)}finally{this.$(".kies").disabled=!1}}};ee("dac-foto-picker",nb);var nC="0.149.1";Jb(n=>console.warn(`domotiapp-lovelace: ${n}`));hb({eigenUrl:import.meta.url});console.info(`%c DOMOTIAPP-LOVELACE %c ${nC} `,"background:#026fa1;color:#e8e4de;font-weight:600;border-radius:3px 0 0 3px;padding:2px 6px","background:#12120f;color:#e8e4de;border-radius:0 3px 3px 0;padding:2px 6px");export{nC as VERSION};

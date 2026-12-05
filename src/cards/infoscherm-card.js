@@ -794,7 +794,7 @@ const css = /* css */ `
      iets anders doet dan het accent dragen -- precies zoals op de afvalkaart:
      grijs naast groen naast oranje is de enige manier om te zien welke er
      woensdag aan straat moet. */
-  .af { display: flex; flex-direction: column; gap: calc(8px * var(--s)); height: 100%; min-height: 0; }
+  .af { display: flex; flex-direction: column; gap: calc(8px * var(--s)); height: 100%; min-height: 0; container-type: inline-size; }
   .af-eerst {
     display: flex; align-items: center; gap: calc(12px * var(--s)); flex: 0 0 auto;
     padding: calc(10px * var(--s)) calc(14px * var(--s));
@@ -812,10 +812,23 @@ const css = /* css */ `
   /* Naam boven, datum eronder, elk op een eigen regel. Als losse woorden op één regel brak een smal blok
      midden in de datum af: "Restafval 27" met "nov" eronder (gemeld op 27 november 2026). */
   .af-eerst .af-t { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
-  .af-eerst .af-n { font-size: calc(19px * var(--s)); font-weight: 600; letter-spacing: -.02em; }
+  /* Een naam van één woord ("Restafval") kan niet afbreken. Past hij niet, dan liep hij onder het getal rechts door
+     (gemeld op 2 december 2026: de 9 van "9 dagen" stond op de l). Nu krijgt hij een beletselteken, en niet midden in
+     het woord een regel erbij: dat is op 27 november al geprobeerd en afgewezen. */
+  .af-eerst .af-n { font-size: calc(19px * var(--s)); font-weight: 600; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; }
   .af-eerst .af-t .af-w { font-size: calc(13px * var(--s)); color: var(--dac-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .af-eerst .af-d .af-w { font-size: calc(13px * var(--s)); color: var(--dac-ink-2); }
-  .af-eerst .af-d { font-size: calc(19px * var(--s)); font-weight: 600; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+  .af-eerst .af-d .af-w { font-size: calc(13px * var(--s)); font-weight: 400; color: var(--dac-ink-2); }
+  /* Het getal met "dagen" eronder, zodat de naam ernaast de breedte van "dagen" erbij krijgt. */
+  .af-eerst .af-d {
+    font-size: calc(19px * var(--s)); font-weight: 600; font-variant-numeric: tabular-nums; flex: 0 0 auto;
+    display: flex; flex-direction: column; align-items: center; line-height: 1.15;
+  }
+  /* Een smal vlak (een blok van 2x1 op een iPad): een kleiner icoon en minder ruimte, zodat "Restafval" heel blijft. */
+  @container (max-width: 239px) {
+    .af-eerst { gap: calc(8px * var(--s)); padding-left: calc(10px * var(--s)); padding-right: calc(10px * var(--s)); }
+    .af-eerst .af-ico { width: calc(30px * var(--s)); height: calc(30px * var(--s)); }
+    .af-eerst .af-ico svg { width: calc(18px * var(--s)); height: calc(18px * var(--s)); }
+  }
 
   .af-lijst { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
   .af-rij {
@@ -2929,7 +2942,7 @@ export class InfoschermCard extends DacCard {
         <span class="af-n">${escapeHtml(opsomming(rijen.map((r) => r.naam)))}</span>
         <span class="af-w">${escapeHtml(regel)}</span>
       </span>
-      <span class="af-d">${escapeHtml(groot)}${onder ? ` <span class="af-w">${onder}</span>` : ""}</span>
+      <span class="af-d"><span>${escapeHtml(groot)}</span>${onder ? `<span class="af-w">${onder}</span>` : ""}</span>
     </div>`;
   }
 
