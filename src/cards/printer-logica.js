@@ -272,3 +272,34 @@ export function tray(st, instel = {}) {
       restTelt && Number.isFinite(rest) && rest >= 0 && rest <= 100 ? Math.round(rest) : null,
   };
 }
+
+/**
+ * Of de printer vanzelf uitgaat, volgens de helper `auto_off` (sinds 0.149.0).
+ *
+ * Gevraagd op 5 december 2026: een automatisering zet de printer uit als hij een tijd niets doet, en dan gaat hij ook
+ * uit als je hem net aanzette om iets te doen dat geen print is. Daarom een knop naast de aan/uit-knop die een helper
+ * omzet. De automatisering zelf is van Home Assistant en leest die helper; de kaart schakelt alleen de helper.
+ *
+ * - `"auto"`: de helper staat aan, de printer gaat vanzelf uit (de gewone stand).
+ * - `"blijft_aan"`: de helper staat uit, de printer blijft aan. Dat is de afwijking, en die hoort op te vallen.
+ * - `"onbekend"`: geen helper, of hij is niet bereikbaar. Dan zegt de kaart niets.
+ *
+ * @param {object|null} helper de toestand van de helper
+ * @returns {"auto"|"blijft_aan"|"onbekend"}
+ */
+export function autoUit(helper) {
+  const st = String(helper?.state ?? "");
+  if (st === "on") return "auto";
+  if (st === "off") return "blijft_aan";
+  return "onbekend";
+}
+
+/**
+ * Of de kaart "blijft aan" achter de stand zet: alleen als de helper uit staat EN de printer aan (of als er geen
+ * aan/uit-schakelaar is, want dan weten we niet beter). Een printer die uit staat blijft niet aan.
+ */
+export function toonBlijftAan(helper, power, heeftPower) {
+  if (autoUit(helper) !== "blijft_aan") return false;
+  if (!heeftPower) return true;
+  return String(power?.state ?? "") === "on";
+}

@@ -67,6 +67,13 @@ export const APPARATUUR = {
   "nog {duur}, klaar om {klok}": "{duur} left, done at {klok}",
   "nog {duur} · klaar om {klok}": "{duur} left · done at {klok}",
   "Printer uitzetten": "Turn off printer",
+  "blijft aan": "stays on",
+  "Gaat vanzelf uit. Tik om de printer aan te laten.": "Turns off by itself. Tap to keep the printer on.",
+  "Blijft aan. Tik om hem weer vanzelf uit te laten gaan.": "Stays on. Tap to let it turn off by itself again.",
+  "Automatisch uit is niet bereikbaar": "Automatic off is unavailable",
+  "Automatisch uit": "Automatic off",
+  "Een helper die zegt of een automatisering de printer vanzelf uitzet. Naast de aan/uit-knop komt een knop om hem om te zetten: aan is vanzelf uit, uit is blijft aan. De automatisering zelf maak je in Home Assistant, en die hoort deze helper te lezen.":
+    "A helper that says whether an automation turns the printer off by itself. A button next to the power button switches it: on means it turns off by itself, off means it stays on. You make the automation itself in Home Assistant, and it should read this helper.",
   "Printer aanzetten": "Turn on printer",
   "Camera": "Camera",
   "Toon voorbeeld": "Show preview",

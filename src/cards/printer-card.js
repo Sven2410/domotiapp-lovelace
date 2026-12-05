@@ -18,6 +18,15 @@
  * een print loopt staat dat er met zoveel woorden bij, mét hoe ver hij is. Zie
  * valkuil 26 voor waarom dat ons eigen scherm is en niet HA's `dialog-box`.
  *
+ * ## De knop Automatisch uit (sinds 0.149.0)
+ *
+ * De eigenaar, 5 december 2026: *"ik wil op de 3d printer kaart ook een knop hebben om de automatisering uit te
+ * schakelen als ik de printer aan zet nu en hij print niet gaat hij automatisch uit"*. Bij hem zet een automatisering
+ * de printer uit als hij een paar minuten niets verbruikt, en die leest een helper. `auto_off` is die helper; de knop
+ * naast de aan/uit-knop zet hem om, zonder vraag (er gaat niets verloren). Staat hij uit, dan is de knop oranje met
+ * een hand en staat er "blijft aan" achter de stand: dan gaat de printer NIET vanzelf uit, en dat hoort op te vallen.
+ * De automatisering zelf is van Home Assistant; de kaart weet er niets van.
+ *
  * ## Waarom camera én afbeelding, met een knop ertussen
  *
  * Hij vroeg om allebei, en ze doen ook echt iets anders: de camera zegt of het
@@ -50,7 +59,9 @@ import {
   restMinuten,
   stand,
   temperatuur,
+  toonBlijftAan,
   tray,
+  autoUit,
   voortgangPct,
 } from "./printer-logica.js";
 import { nt, t, taal } from "../taal.js";
@@ -126,6 +137,26 @@ class PrinterCard extends DacCard {
     .aanuit .icon { width: 17px; height: 17px; }
     @media (hover: hover) { .aanuit:hover { border-color: var(--dac-border-hi); } }
     .aanuit[hidden] { display: none; }
+
+    /* Automatisch uit. Gewoon is hij rustig, zoals de aan/uit-knop als de printer uit staat; staat de helper uit,
+       dan blijft de printer aan en is hij oranje. */
+    .autouit {
+      flex: 0 0 auto; width: 40px; height: 34px; display: grid; place-items: center;
+      cursor: pointer; padding: 0; font: inherit;
+      background: var(--dac-surface); color: var(--dac-ink-3);
+      border: 1px solid var(--dac-border); border-radius: var(--dac-radius-pill);
+      transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+    .autouit[data-stand="blijft_aan"] {
+      color: var(--dac-warn);
+      border-color: color-mix(in srgb, var(--dac-warn) 55%, transparent);
+      background: color-mix(in srgb, var(--dac-warn) 16%, transparent);
+    }
+    .autouit[data-stand="onbekend"] { opacity: .5; }
+    .autouit .icon { width: 17px; height: 17px; }
+    @media (hover: hover) { .autouit:hover { border-color: var(--dac-border-hi); } }
+    .autouit[hidden] { display: none; }
+    .st i { font-style: normal; color: var(--dac-warn); }
 
     /* ---- beeld ---- */
     .beeldvak {
@@ -286,6 +317,7 @@ class PrinterCard extends DacCard {
       c.bed_temp,
       c.door,
       c.power,
+      c.auto_off,
       c.camera,
       c.image,
       ...TRAYS.map((n) => c[`tray_${n}`]),
@@ -315,6 +347,7 @@ class PrinterCard extends DacCard {
             <span class="nm"></span>
             <span class="st"></span>
           </span>
+          <button class="autouit" type="button" hidden></button>
           <button class="aanuit" type="button" aria-pressed="false"
                   aria-label="${t("Printer aan of uit")}" hidden>${resolve("power")}</button>
         </div>
@@ -352,6 +385,11 @@ class PrinterCard extends DacCard {
     this.on(knop, "click", (e) => {
       e.stopPropagation();
       this.schakel_();
+    });
+
+    this.on(this.$(".autouit"), "click", (e) => {
+      e.stopPropagation();
+      this.schakelAutoUit_();
     });
 
     const wissel = this.$(".wissel");
@@ -402,6 +440,16 @@ class PrinterCard extends DacCard {
     this.hass.callService(domein, aan ? "turn_off" : "turn_on", { entity_id: id });
   }
 
+  /** De helper van Automatisch uit omzetten. Geen vraag: er gaat niets verloren, en terug is één tik. */
+  schakelAutoUit_() {
+    const id = this.config.auto_off;
+    if (!id) return;
+    const nu = autoUit(stateOf(this.hass, id));
+    if (nu === "onbekend") return;
+    const domein = String(id).split(".")[0];
+    this.hass.callService(domein, nu === "auto" ? "turn_off" : "turn_on", { entity_id: id });
+  }
+
   paint() {
     const c = this.config;
     const status = stateOf(this.hass, c.status);
@@ -421,11 +469,16 @@ class PrinterCard extends DacCard {
     // ervan maken, staat het zijne erachter. Anders lijkt de kaart te liegen.
     const eigen = String(status?.state ?? "").trim();
     const anders = soort === "unknown" && eigen && eigen.toLowerCase() !== "unknown";
-    const regel = `<b>${this.veilig_(anders ? eigen : t(info.woord))}</b>${this.bijzin_()}`;
+    const blijft = toonBlijftAan(stateOf(this.hass, c.auto_off), stateOf(this.hass, c.power), Boolean(c.power));
+    const regel =
+      `<b>${this.veilig_(anders ? eigen : t(info.woord))}</b>` +
+      (blijft ? ` · <i>${this.veilig_(t("blijft aan"))}</i>` : "") +
+      this.bijzin_();
     const st_ = this.$(".st");
     if (st_.innerHTML !== regel) st_.innerHTML = regel;
 
     this.paintAanUit_();
+    this.paintAutoUit_();
     this.paintBeeld_(loopt);
     this.paintVoortgang_(loopt);
     this.paintTegels_();
@@ -449,6 +502,26 @@ class PrinterCard extends DacCard {
     const aan = isOn(stateOf(this.hass, id));
     knop.setAttribute("aria-pressed", String(aan));
     knop.setAttribute("aria-label", aan ? t("Printer uitzetten") : t("Printer aanzetten"));
+  }
+
+  paintAutoUit_() {
+    const knop = this.$(".autouit");
+    const id = this.config.auto_off;
+    knop.hidden = !id;
+    if (!id) return;
+    const stand_ = autoUit(stateOf(this.hass, id));
+    if (knop.dataset.stand === stand_) return;
+    knop.dataset.stand = stand_;
+    knop.innerHTML = resolve(stand_ === "blijft_aan" ? "handmatig" : "clock");
+    knop.setAttribute("aria-pressed", String(stand_ === "blijft_aan"));
+    const uitleg =
+      stand_ === "auto"
+        ? t("Gaat vanzelf uit. Tik om de printer aan te laten.")
+        : stand_ === "blijft_aan"
+          ? t("Blijft aan. Tik om hem weer vanzelf uit te laten gaan.")
+          : t("Automatisch uit is niet bereikbaar");
+    knop.setAttribute("aria-label", uitleg);
+    knop.title = uitleg;
   }
 
   paintBeeld_(loopt) {
@@ -658,6 +731,7 @@ class PrinterEditor extends DacEditor {
       { name: "name", selector: sel.text() },
       { name: "status", selector: sel.entity(["sensor", "binary_sensor"]) },
       { name: "power", selector: sel.entity(["switch", "input_boolean"]) },
+      { name: "auto_off", selector: sel.entity(["input_boolean", "switch"]) },
       { name: "progress", selector: sel.entity(["sensor", "number"]) },
       { name: "remaining", selector: sel.entity(["sensor"]) },
       { name: "nozzle_temp", selector: sel.entity(["sensor", "number"]) },
@@ -688,6 +762,7 @@ class PrinterEditor extends DacEditor {
         name: t("Naam"),
         status: t("Printstatus"),
         power: t("Aan/uit-schakelaar"),
+        auto_off: t("Automatisch uit"),
         progress: t("Printvoortgang (0-100%)"),
         remaining: t("Eindtijd of resterende tijd"),
         nozzle_temp: t("Nozzletemperatuur"),
@@ -706,6 +781,8 @@ class PrinterEditor extends DacEditor {
       return t("De sensor die meldt wat hij doet. RUNNING, IDLE, FINISH, PAUSE en FAILED worden herkend, en die van Octoprint en Klipper ook.");
     if (s.name === "power")
       return t("Zetten en uitzetten. Bij UITzetten vraagt de kaart eerst of je het zeker weet — en loopt er een print, dan staat erbij hoe ver hij was.");
+    if (s.name === "auto_off")
+      return t("Een helper die zegt of een automatisering de printer vanzelf uitzet. Naast de aan/uit-knop komt een knop om hem om te zetten: aan is vanzelf uit, uit is blijft aan. De automatisering zelf maak je in Home Assistant, en die hoort deze helper te lezen.");
     if (s.name === "remaining")
       return t("Een aantal minuten, een klok als 1:24:00 of het tijdstip waarop hij klaar is: alle drie worden gelezen. De kaart toont beide — hoe lang nog én hoe laat.");
     if (s.name === "camera")
