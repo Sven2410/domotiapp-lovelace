@@ -396,6 +396,12 @@ export const icons = {
 
   bolt: draw(`<path d="M13.4 2.6 5.2 13.6h5.6L10.4 21.4l8.4-11.2h-5.6z"/>`),
 
+  /* Een kabelmodem: een kast met twee antennes en lampjes. */
+  modem: draw(`<rect x="3.2" y="12.6" width="17.6" height="7" rx="2.2"/>
+    <path d="M7.4 12.6 6 5.4M16.6 12.6 18 5.4"/>
+    <circle cx="7.2" cy="16.1" r=".9"/><circle cx="10.4" cy="16.1" r=".9"/>
+    <path d="M14 16.1h3.4"/>`),
+
   wifi: draw(`<path d="M4.2 9.2a11.4 11.4 0 0 1 15.6 0"/>
     <path d="M7.4 12.6a6.9 6.9 0 0 1 9.2 0"/>
     <path d="M10.4 15.9a2.6 2.6 0 0 1 3.2 0"/>

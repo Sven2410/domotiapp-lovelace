@@ -1,0 +1,511 @@
+/**
+ * DomotiApp Modem: of het internet werkt, en hoe goed het signaal op de kabel is.
+ *
+ * Gevraagd op 6 december 2026 via de beheersessie: "een mooie kaart voor de belangrijke
+ * entiteiten etc. Ook wil ik een afbeelding kunnen toevoegen van het modem." Eerst de
+ * integratie `ziggo_modem`; hoe de kaart de entiteiten vindt en waarom ze niet op de
+ * tekst van de toestand beslist, staat in de kop van `modem-logica.js`.
+ *
+ * Je kiest het modem (een apparaat), of niets: dan neemt de kaart het eerste. Bovenaan
+ * staat of er internet is, met hoe lang het modem al aan staat. Daaronder de tegels:
+ * signaal, lijn, het abonnement en de vier waarden van de kabel, elk met een stip in de
+ * kleur van de grens die de integratie zelf gebruikt. Is het signaal niet goed, dan staat
+ * er waarom. De foutentellers staan onder Diagnose, dicht tot je erop tikt.
+ *
+ * Herstarten haalt het internet in huis plat. Daarom staat die knop er alleen als de
+ * beheerder hem aanzet (`herstart`), onder Diagnose, en altijd met een vraag ervoor.
+ */
+
+import { DacCard, TONES, escapeHtml, registerCard, registerEditor } from "../base.js";
+import { DacEditor, sel } from "../editor/base.js";
+import { resolve } from "../icons.js";
+import { moreInfo } from "../ha.js";
+import { meetRaster, volgRaster } from "../rasterhoogte.js";
+import { vraagBevestiging } from "../vraag.js";
+import { MODEMS, MODEM_PLATFORM, aantal, modemAfbeelding, modemApparaten, modemRollen, modemStand } from "./modem-logica.js";
+import { metType, merkKeuzes, typeKeuzes } from "./productfoto.js";
+import { locale, nt, t } from "../taal.js";
+
+/**
+ * entity_id -> unique_id, per verbinding. Eén keer ophalen voor alle modemkaarten; opnieuw
+ * als er een entiteit van de integratie bij komt die er nog niet in staat, hooguit eens per minuut.
+ */
+const UNIEK = new WeakMap();
+
+async function haalUniek(hass) {
+  const conn = hass?.connection;
+  if (!conn) return null;
+  let rij = UNIEK.get(conn);
+  const ontbreekt = () =>
+    Object.values(hass.entities ?? {}).some((e) => e?.platform === MODEM_PLATFORM && !rij?.kaart?.has(e.entity_id));
+  if (rij?.belofte) return rij.belofte;
+  if (rij?.kaart && (!ontbreekt() || Date.now() - rij.tijd < 60000)) return rij.kaart;
+  rij = { ...rij, tijd: Date.now() };
+  rij.belofte = conn
+    .sendMessagePromise({ type: "config/entity_registry/list" })
+    .then((lijst) => {
+      const kaart = new Map();
+      for (const e of lijst ?? []) if (e.platform === MODEM_PLATFORM && e.unique_id) kaart.set(e.entity_id, String(e.unique_id));
+      rij.kaart = kaart;
+      return kaart;
+    })
+    .catch(() => rij.kaart ?? null)
+    .finally(() => {
+      rij.belofte = null;
+    });
+  UNIEK.set(conn, rij);
+  return rij.belofte;
+}
+
+class ModemCard extends DacCard {
+  static css = /* css */ `
+    :host { display: block; container-type: inline-size; }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    .card {
+      min-height: var(--dac-raster, 56px); padding: 12px;
+      display: flex; flex-direction: column; justify-content: center; gap: 10px;
+    }
+    :host([bare]) .card { background: none; box-shadow: none; }
+
+    .kop { display: flex; align-items: center; gap: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .ico {
+      width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center;
+      border-radius: 50%; color: var(--kleur);
+      background: var(--dac-surface);
+      border: 1px solid color-mix(in srgb, var(--kleur) 45%, transparent);
+    }
+    .ico .icon { width: 22px; height: 22px; }
+    /* De achtergrond volgt het thema: een wit modem op een lichte kaart heeft anders geen rand. */
+    .foto {
+      display: block; flex: 0 0 auto; width: 64px; height: 72px;
+      padding: 6px; object-fit: contain; object-position: center;
+      border-radius: var(--dac-radius-sm);
+      background: radial-gradient(ellipse at 50% 45%, rgba(var(--dac-tint), .2), rgba(var(--dac-tint), .06) 75%);
+      border: 1px solid var(--dac-border);
+    }
+    .txt { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; }
+    .nm { font-size: 13px; color: var(--dac-ink-2); line-height: 1.25; }
+    .stand { font-size: 20px; font-weight: 500; line-height: 1.2; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .stand > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .onder, .leeg { font-size: 12px; line-height: 1.3; color: var(--dac-ink-2); }
+
+    .tegels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @container (min-width: 620px) { .tegels { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    /* Een halve kaart op een telefoon: twee tegels naast elkaar passen dan niet. */
+    @container (max-width: 280px) { .tegels { grid-template-columns: minmax(0, 1fr); } }
+
+    .tegel {
+      min-width: 0; min-height: 62px; padding: 9px 10px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 2px; justify-content: center;
+      border-radius: 14px; background: var(--dac-surface); border: 1px solid var(--dac-border);
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (hover: hover) { .tegel:hover { background: var(--dac-surface-hi); border-color: var(--dac-border-hi); } }
+    .tegel .wat { font-size: 11.5px; line-height: 1.25; color: var(--dac-ink-2); }
+    /* Het getal draagt nooit de kleur; de stip ervoor wel. */
+    .tegel .waarde {
+      font-size: 15px; font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums;
+      display: flex; align-items: center; gap: 6px; min-width: 0;
+    }
+    .tegel .waarde > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tegel .extra { font-size: 11.5px; line-height: 1.25; color: var(--dac-ink-2); }
+    .stip { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--stip); }
+
+    .melding {
+      padding: 10px 12px; border-radius: 14px;
+      background: color-mix(in srgb, var(--kleur) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--kleur) 40%, transparent);
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .melding .titel { font-size: 13px; font-weight: 600; line-height: 1.3; display: flex; align-items: center; gap: 7px; }
+    .melding .titel .icon { width: 16px; height: 16px; flex: 0 0 auto; color: var(--kleur); }
+    .melding .regel { font-size: 12.5px; line-height: 1.4; color: var(--dac-ink-2); }
+
+    .diag-kop {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      min-height: 36px; padding: 0 4px; cursor: pointer;
+      font-size: 13px; color: var(--dac-ink-2); -webkit-tap-highlight-color: transparent;
+      border-top: 1px solid var(--dac-border);
+    }
+    .diag-kop .icon { width: 16px; height: 16px; transition: transform 200ms ease; }
+    .diag-kop[aria-expanded="true"] .icon { transform: rotate(90deg); }
+    .diag { display: flex; flex-direction: column; gap: 8px; }
+    .rijen { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 0 4px; font-size: 12.5px; line-height: 1.35; }
+    .rijen .l { color: var(--dac-ink-2); min-width: 0; }
+    .rijen .r { text-align: right; font-variant-numeric: tabular-nums; }
+    .herstart {
+      align-self: flex-start; min-height: 36px; padding: 0 14px 0 11px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      font: inherit; font-size: 13px; font-weight: 500; color: var(--dac-ink);
+      border-radius: var(--dac-radius-pill); background: transparent;
+      border: 1px solid var(--dac-border-hi);
+    }
+    .herstart .icon { width: 16px; height: 16px; }
+    .herstart:disabled { opacity: .5; cursor: default; }
+    @media (hover: hover) { .herstart:not(:disabled):hover { border-color: var(--dac-accent-hi); } }
+
+    :focus-visible { outline: 2px solid var(--dac-accent-hi); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .diag-kop .icon { transition: none; } }
+  `;
+
+  validate(config) {
+    return { ...config };
+  }
+
+  /** Het gekozen modem, of het eerste van de integratie. */
+  apparaat_() {
+    const lijst = modemApparaten(this.hass?.entities);
+    return this.config.device && lijst.includes(this.config.device) ? this.config.device : this.config.device ? null : lijst[0] ?? null;
+  }
+
+  rollen_() {
+    const apparaat = this.apparaat_();
+    if (this.rolSleutel_ !== this.hass?.entities || this.rolApparaat_ !== apparaat || this.rolUniek_ !== this.uniek_) {
+      this.rolSleutel_ = this.hass?.entities;
+      this.rolApparaat_ = apparaat;
+      this.rolUniek_ = this.uniek_;
+      this.rollen__ = modemRollen(this.hass?.entities, apparaat, this.uniek_);
+    }
+    return this.rollen__;
+  }
+
+  watched() {
+    return Object.values(this.rollen_());
+  }
+
+  template() {
+    this.toggleAttribute("bare", Boolean(this.config.bare));
+    return `
+      <div class="card surface">
+        <div class="kop" role="button" tabindex="0">
+          <img class="foto" alt="" hidden />
+          <span class="ico">${resolve(this.config.icon || "modem")}</span>
+          <span class="txt">
+            <span class="nm"></span>
+            <span class="stand"><span class="stip"></span><span class="woord"></span></span>
+            <span class="onder" hidden></span>
+          </span>
+        </div>
+        <div class="leeg" hidden></div>
+        <div class="tegels"></div>
+        <div class="melding" hidden></div>
+        <div class="diag-kop" role="button" tabindex="0" aria-expanded="false" hidden>
+          <span>${escapeHtml(t("Diagnose"))}</span>${resolve("chevronRight")}
+        </div>
+        <div class="diag" hidden>
+          <div class="rijen"></div>
+          <button class="herstart" type="button" hidden>${resolve("power")}<span>${escapeHtml(t("Modem herstarten"))}</span></button>
+        </div>
+      </div>`;
+  }
+
+  wire() {
+    this.open_ = false;
+    const kwaliteit = () => {
+      const r = this.rollen_();
+      const id = r.signal_quality ?? r.internet_access ?? r.status;
+      if (id) moreInfo(this, id);
+    };
+    this.on(this.$(".kop"), "click", kwaliteit);
+    this.on(this.$(".tegels"), "click", (e) => {
+      const id = e.target.closest("[data-id]")?.dataset.id;
+      if (id) moreInfo(this, id);
+    });
+    this.on(this.$(".rijen"), "click", (e) => {
+      const id = e.target.closest("[data-id]")?.dataset.id;
+      if (id) moreInfo(this, id);
+    });
+    const klap = () => {
+      this.open_ = !this.open_;
+      this.paint();
+    };
+    this.on(this.$(".diag-kop"), "click", klap);
+    this.on(this.$(".diag-kop"), "keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        klap();
+      }
+    });
+    this.on(this.$(".herstart"), "click", () => this.herstart_());
+    this.teardown_.push(volgRaster(this.$(".card")));
+
+    let dood = false;
+    this.teardown_.push(() => {
+      dood = true;
+    });
+    haalUniek(this.hass).then((kaart) => {
+      if (dood || !kaart) return;
+      this.uniek_ = kaart;
+      if (this.wired_) this.paint();
+    });
+  }
+
+  /** Altijd met een vraag: herstarten haalt het internet in huis een paar minuten plat. */
+  async herstart_() {
+    const id = this.rollen_().reboot;
+    if (!id || !this.config.herstart) return;
+    const ja = await vraagBevestiging({
+      title: t("Modem herstarten?"),
+      text: t("Het internet in huis valt een paar minuten weg, ook voor deze pagina. Daarna komt het vanzelf terug."),
+      confirmText: t("Herstarten"),
+      dismissText: t("Annuleren"),
+    });
+    if (!ja) return;
+    this.hass.callService("button", "press", { entity_id: id });
+  }
+
+  tegelsHtml_(s, r) {
+    const stip = (tone) => (tone ? `<span class="stip" style="--stip:${TONES[tone]}"></span>` : "");
+    const tegel = (id, wat, waarde, tone, extra = "") =>
+      waarde == null
+        ? ""
+        : `<div class="tegel" role="button" tabindex="0" data-id="${escapeHtml(id ?? "")}">
+            <span class="wat">${escapeHtml(wat)}</span>
+            <span class="waarde">${stip(tone)}<span>${escapeHtml(waarde)}</span></span>
+            ${extra ? `<span class="extra">${escapeHtml(extra)}</span>` : ""}
+          </div>`;
+    return [
+      tegel(r.signal_quality, t("Signaal"), s.kwaliteit?.woord, s.kwaliteit?.tone, s.score == null ? "" : t("{n} van 100", { n: s.score })),
+      tegel(r.signal_quality, t("Lijn"), s.lijn?.woord, s.lijn?.tone),
+      tegel(r.ds_rate, t("Download"), s.download, null, t("abonnement")),
+      tegel(r.us_rate, t("Upload"), s.upload, null, t("abonnement")),
+      tegel(r.ds_snr, t("Signaal-ruis"), s.snr?.waarde, s.snr?.tone, t("downstream")),
+      tegel(r.ds_power, t("Vermogen ontvangen"), s.dsPower?.waarde, s.dsPower?.tone, t("downstream")),
+      tegel(r.us_power, t("Vermogen zenden"), s.usPower?.waarde, s.usPower?.tone, t("upstream")),
+      tegel(
+        r.ds_locked ?? r.ds_channels,
+        t("Kanalen"),
+        s.kanalen?.waarde,
+        s.kanalen?.tone,
+        s.kanalen?.up == null ? t("downstream vergrendeld") : t("{n} upstream", { n: s.kanalen.up })
+      ),
+    ].join("");
+  }
+
+  meldingHtml_(s) {
+    if (!s.bereikbaar) return { html: "", tone: null };
+    const regels = [];
+    let titel = null;
+    let tone = "warn";
+    if (s.storing) {
+      titel = t("Het modem mag niet op het net");
+      regels.push(t("Dat ligt meestal bij de provider, niet in huis."));
+      tone = "bad";
+    } else if (s.kabelprobleem || (s.kwaliteit && s.kwaliteit.soort !== "goed")) {
+      titel = s.oorzaakTekst ?? (s.kabelprobleem ? t("Kabelprobleem") : t("Het signaal is {woord}", { woord: s.kwaliteit.woord.toLowerCase() }));
+      if (s.kwaliteit?.tone === "bad") tone = "bad";
+      if (s.reden) regels.push(s.reden);
+      else regels.push(...s.kabelRedenen);
+      if (s.advies) regels.push(s.advies);
+    }
+    if (!titel) return { html: "", tone: null };
+    return {
+      tone,
+      html: `<span class="titel">${resolve("warning")}<span>${escapeHtml(titel)}</span></span>${regels
+        .map((x) => `<span class="regel">${escapeHtml(x)}</span>`)
+        .join("")}`,
+    };
+  }
+
+  diagHtml_(s, r) {
+    const tijd = (iso) => {
+      const d = iso ? new Date(iso) : null;
+      if (!d || Number.isNaN(d.getTime())) return null;
+      return d.toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: this.hass?.config?.time_zone });
+    };
+    const perUur = (f) =>
+      f.totaal == null ? null : f.perUur == null ? aantal(f.totaal) : t("{totaal} ({n} per uur)", { totaal: aantal(f.totaal), n: aantal(f.perUur) });
+    const rij = (id, l, w) =>
+      w == null
+        ? ""
+        : `<span class="l"${id ? ` data-id="${escapeHtml(id)}" role="button" tabindex="0"` : ""}>${escapeHtml(l)}</span><span class="r">${escapeHtml(w)}</span>`;
+    return [
+      rij(r.ds_uncorrected_ofdm, t("Fouten OFDM"), perUur(s.fouten.ofdm)),
+      rij(r.ds_uncorrected_scqam, t("Fouten SC-QAM"), perUur(s.fouten.scqam)),
+      rij(r.us_t3, t("T3-timeouts"), perUur(s.fouten.t3)),
+      rij(r.connection_interruptions, t("Onderbrekingen"), aantal(s.fouten.onderbrekingen)),
+      rij(r.last_modem_restart, t("Laatst herstart"), tijd(s.laatsteHerstart)),
+      rij(r.status, t("DOCSIS"), s.docsis),
+      rij(r.failed_updates, t("Mislukte metingen"), aantal(s.fouten.mislukt)),
+      rij(r.last_successful_update, t("Laatst gemeten"), tijd(s.laatsteUpdate)),
+    ].join("");
+  }
+
+  /** De foto: een eigen afbeelding, de foto bij het type, of het icoon. */
+  paintFoto_(apparaat) {
+    const bron = modemAfbeelding(this.config, apparaat ? this.hass?.devices?.[apparaat] ?? null : null);
+    const img = this.$(".foto");
+    if (img.dataset.bron !== bron) {
+      img.dataset.bron = bron;
+      img.dataset.kapot = "";
+      if (bron) {
+        img.onerror = () => {
+          img.dataset.kapot = "1";
+          if (this.hass && this.wired_) this.paint();
+        };
+        img.src = bron;
+      } else {
+        img.removeAttribute("src");
+      }
+    }
+    const toon = Boolean(bron) && img.dataset.kapot !== "1";
+    img.hidden = !toon;
+    this.$(".ico").hidden = toon;
+  }
+
+  paint() {
+    const c = this.config;
+    const apparaat = this.apparaat_();
+    const r = this.rollen_();
+    this.paintFoto_(apparaat);
+
+    const geen = !apparaat;
+    const leeg = this.$(".leeg");
+    leeg.hidden = !geen;
+    if (geen) {
+      leeg.textContent = c.device
+        ? t("Dit modem staat niet meer in Home Assistant. Kies een ander in de editor.")
+        : t("Geen modem gevonden. Voeg de integratie Ziggo Modem toe, dan staat hij hier vanzelf.");
+    }
+
+    const s = modemStand(this.hass?.states, r);
+    const naam = c.name || this.hass?.devices?.[apparaat]?.name_by_user || this.hass?.devices?.[apparaat]?.name || t("Modem");
+    this.text(".nm", naam);
+    this.text(".woord", geen ? t("Niet gevonden") : s.kop);
+    const kleur = TONES[geen ? "neutral" : s.kopTone] ?? TONES.neutral;
+    this.$(".stand .stip").style.setProperty("--stip", kleur);
+    this.$(".ico").style.setProperty("--kleur", s.kopTone === "good" || geen ? TONES.accent : kleur);
+
+    const onder = [s.online ? t("Online sinds {duur}", { duur: s.online }) : "", s.docsis ? `DOCSIS ${s.docsis}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+    this.text(".onder", onder);
+    this.$(".kop .onder").hidden = !onder || geen;
+
+    const tegels = this.$(".tegels");
+    const html = geen || !s.bereikbaar ? "" : this.tegelsHtml_(s, r);
+    if (tegels.dataset.html !== html) {
+      tegels.dataset.html = html;
+      tegels.innerHTML = html;
+    }
+    tegels.hidden = !html;
+
+    const m = geen ? { html: "" } : this.meldingHtml_(s);
+    const melding = this.$(".melding");
+    if (melding.dataset.html !== m.html) {
+      melding.dataset.html = m.html;
+      melding.innerHTML = m.html;
+    }
+    melding.hidden = !m.html;
+    if (m.tone) melding.style.setProperty("--kleur", TONES[m.tone]);
+
+    const diagHtml = geen || c.diagnose === false ? "" : this.diagHtml_(s, r);
+    const metKnop = Boolean(c.herstart && r.reboot);
+    const kop = this.$(".diag-kop");
+    kop.hidden = !diagHtml && !metKnop;
+    kop.setAttribute("aria-expanded", String(this.open_));
+    const rijen = this.$(".rijen");
+    if (rijen.dataset.html !== diagHtml) {
+      rijen.dataset.html = diagHtml;
+      rijen.innerHTML = diagHtml;
+    }
+    rijen.hidden = !diagHtml;
+    const knop = this.$(".herstart");
+    knop.hidden = !metKnop;
+    // Een knop in Home Assistant staat gewoon op "unknown" tot hij een keer is ingedrukt.
+    knop.disabled = !s.bereikbaar || this.hass?.states?.[r.reboot]?.state === "unavailable";
+    this.$(".diag").hidden = kop.hidden || !this.open_;
+
+    meetRaster(this.$(".card"));
+  }
+
+  getCardSize() {
+    return 4;
+  }
+
+  getGridOptions() {
+    return { columns: 12, rows: "auto", min_columns: 6, min_rows: this.minRijen_(".card", 3) };
+  }
+
+  static getConfigElement() {
+    return document.createElement("domotiapp-modem-card-editor");
+  }
+
+  static getStubConfig() {
+    return {};
+  }
+}
+
+class ModemEditor extends DacEditor {
+  defaults() {
+    return { merk: "auto", diagnose: true, herstart: false };
+  }
+
+  /**
+   * De eigen afbeelding bij Automatisch (die gaat dan voor de foto bij het type) en bij een
+   * ander merk; het icoon alleen als er geen foto komt.
+   */
+  pickers() {
+    const merk = this.config_?.merk || "auto";
+    return [
+      ...(merk === "auto" || merk === "eigen" ? [{ key: "image", kind: "foto", label: t("Eigen afbeelding van het modem"), fallback: "modem" }] : []),
+      { key: "icon", kind: "icon", label: t("Icoon (zonder afbeelding)"), fallback: "modem" },
+    ];
+  }
+
+  /** Het apparaat in de editor: het gekozen, of het eerste van de integratie. */
+  apparaat_(config) {
+    const lijst = modemApparaten(this.hass_?.entities);
+    const id = config?.device && lijst.includes(config.device) ? config.device : lijst[0];
+    return id ? this.hass_?.devices?.[id] ?? null : null;
+  }
+
+  serialize(config) {
+    return metType({ ...config }, this.apparaat_(config), MODEMS);
+  }
+
+  schema() {
+    const types = typeKeuzes(this.config_?.merk, MODEMS);
+    return [
+      { name: "device", selector: { device: { integration: MODEM_PLATFORM } } },
+      { name: "name", selector: sel.text() },
+      { name: "merk", selector: sel.select(merkKeuzes(MODEMS)) },
+      ...(types.length ? [{ name: "model", selector: sel.select(types) }] : []),
+      { name: "diagnose", selector: sel.bool() },
+      { name: "herstart", selector: sel.bool() },
+    ];
+  }
+
+  label(s) {
+    return (
+      {
+        device: t("Modem"),
+        name: t("Naam"),
+        merk: t("Merk"),
+        model: t("Type"),
+        diagnose: t("Diagnose tonen"),
+        herstart: t("Knop Modem herstarten"),
+      }[s.name] ?? super.label(s)
+    );
+  }
+
+  helper(s) {
+    return {
+      device: t("Leeg laten: het eerste modem van de integratie Ziggo Modem."),
+      name: t("Leeg laten: de naam van het apparaat."),
+      merk: t("Automatisch: je eigen afbeelding als je die kiest, anders de foto bij het modem."),
+      diagnose: t("De foutentellers onder de tegels, dicht tot je erop tikt."),
+      herstart: t("Onder Diagnose, altijd met een vraag ervoor. Herstarten haalt het internet in huis een paar minuten plat."),
+    }[s.name];
+  }
+}
+
+registerEditor("domotiapp-modem-card-editor", ModemEditor);
+registerCard("domotiapp-modem-card", ModemCard, {
+  name: nt("DomotiApp Modem"),
+  description: nt("Of het internet werkt en hoe goed het signaal op de kabel is, met een afbeelding van het modem."),
+});
+
+export { ModemCard };
