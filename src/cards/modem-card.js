@@ -14,6 +14,15 @@
  *
  * Herstarten haalt het internet in huis plat. Daarom staat die knop er alleen als de
  * beheerder hem aanzet (`herstart`), onder Diagnose, en altijd met een vraag ervoor.
+ *
+ * DE ROUTER (sinds 0.151.0)
+ *
+ * "de modem kaart uit te breiden ook voor unifi routers" (6 december 2026). Met `router` (een
+ * apparaat van UniFi Network) staat de router eronder: verbonden of niet, sinds wanneer, de
+ * vertraging naar internet, het verkeer en de snelheid van de WAN-poort (naast het abonnement van
+ * het modem: een poort van 1000 bij een abonnement van 1070 is de grens), CPU, geheugen,
+ * temperatuur en firmware. Zonder modem is de router de hele kaart. Wat uit staat in Home
+ * Assistant noemt de kaart bij naam. Het rekenwerk staat in `router-logica.js`.
  */
 
 import { DacCard, TONES, escapeHtml, registerCard, registerEditor } from "../base.js";
@@ -22,38 +31,53 @@ import { resolve } from "../icons.js";
 import { moreInfo } from "../ha.js";
 import { meetRaster, volgRaster } from "../rasterhoogte.js";
 import { vraagBevestiging } from "../vraag.js";
-import { MODEMS, MODEM_PLATFORM, aantal, modemAfbeelding, modemApparaten, modemRollen, modemStand } from "./modem-logica.js";
+import { MODEMS, MODEM_PLATFORM, aantal, modemAbonnement, modemAfbeelding, modemApparaten, modemRollen, modemStand } from "./modem-logica.js";
 import { metType, merkKeuzes, typeKeuzes } from "./productfoto.js";
+import { ROL_NAMEN, ROUTER_PLATFORM, routerRollen, routerStand, standaardWanPoort } from "./router-logica.js";
 import { locale, nt, t } from "../taal.js";
 
 /**
- * entity_id -> unique_id, per verbinding. Eén keer ophalen voor alle modemkaarten; opnieuw
- * als er een entiteit van de integratie bij komt die er nog niet in staat, hooguit eens per minuut.
+ * Wat de kaart uit het register nodig heeft, per verbinding: voor het modem entity_id ->
+ * unique_id, voor de router de regels van UniFi (ook wat uit staat). Eén keer ophalen voor alle
+ * modemkaarten; opnieuw als er een entiteit bij komt die er nog niet in staat, hooguit eens per minuut.
  */
-const UNIEK = new WeakMap();
+const REGISTER = new WeakMap();
 
-async function haalUniek(hass) {
+async function haalRegister(hass, router) {
   const conn = hass?.connection;
   if (!conn) return null;
-  let rij = UNIEK.get(conn);
+  let rij = REGISTER.get(conn);
   const ontbreekt = () =>
-    Object.values(hass.entities ?? {}).some((e) => e?.platform === MODEM_PLATFORM && !rij?.kaart?.has(e.entity_id));
+    Object.values(hass.entities ?? {}).some(
+      (e) =>
+        (e?.platform === MODEM_PLATFORM || (router && e?.platform === ROUTER_PLATFORM && e.device_id === router)) &&
+        !rij?.register?.bekend.has(e.entity_id)
+    );
   if (rij?.belofte) return rij.belofte;
-  if (rij?.kaart && (!ontbreekt() || Date.now() - rij.tijd < 60000)) return rij.kaart;
+  if (rij?.register && (!ontbreekt() || Date.now() - rij.tijd < 60000)) return rij.register;
   rij = { ...rij, tijd: Date.now() };
   rij.belofte = conn
     .sendMessagePromise({ type: "config/entity_registry/list" })
     .then((lijst) => {
       const kaart = new Map();
-      for (const e of lijst ?? []) if (e.platform === MODEM_PLATFORM && e.unique_id) kaart.set(e.entity_id, String(e.unique_id));
-      rij.kaart = kaart;
-      return kaart;
+      const unifi = [];
+      const bekend = new Set();
+      for (const e of lijst ?? []) {
+        if (e.platform === MODEM_PLATFORM && e.unique_id) kaart.set(e.entity_id, String(e.unique_id));
+        if (e.platform === ROUTER_PLATFORM) {
+          const { entity_id, unique_id, translation_key, disabled_by, device_id, original_name } = e;
+          unifi.push({ entity_id, unique_id, translation_key, disabled_by, device_id, original_name });
+        }
+        if (e.platform === MODEM_PLATFORM || e.platform === ROUTER_PLATFORM) bekend.add(e.entity_id);
+      }
+      rij.register = { kaart, unifi, bekend };
+      return rij.register;
     })
-    .catch(() => rij.kaart ?? null)
+    .catch(() => rij.register ?? null)
     .finally(() => {
       rij.belofte = null;
     });
-  UNIEK.set(conn, rij);
+  REGISTER.set(conn, rij);
   return rij.belofte;
 }
 
@@ -147,6 +171,21 @@ class ModemCard extends DacCard {
     @media (hover: hover) { .herstart:not(:disabled):hover { border-color: var(--dac-accent-hi); } }
 
     :focus-visible { outline: 2px solid var(--dac-accent-hi); outline-offset: 2px; }
+    /* De router onder het modem: een eigen kopregel, dezelfde tegels. */
+    .router { display: flex; flex-direction: column; gap: 10px; }
+    .router.onder-modem { border-top: 1px solid var(--dac-border); padding-top: 10px; }
+    .rkop { display: flex; align-items: center; gap: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .rico {
+      width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center;
+      border-radius: 50%; color: var(--kleur, var(--dac-accent-hi)); background: var(--dac-surface);
+      border: 1px solid color-mix(in srgb, var(--kleur, var(--dac-accent-hi)) 45%, transparent);
+    }
+    .rico .icon { width: 18px; height: 18px; }
+    .rkop .rtxt { min-width: 0; display: flex; flex-direction: column; }
+    .rkop .rnaam { font-size: 12.5px; color: var(--dac-ink-2); line-height: 1.25; }
+    .rkop .rstand { font-size: 15px; font-weight: 500; line-height: 1.25; display: flex; align-items: center; gap: 7px; }
+    .ruit { font-size: 12px; line-height: 1.4; color: var(--dac-warn); }
+
     @media (prefers-reduced-motion: reduce) { .diag-kop .icon { transition: none; } }
   `;
 
@@ -156,6 +195,7 @@ class ModemCard extends DacCard {
 
   /** Het gekozen modem, of het eerste van de integratie. */
   apparaat_() {
+    if (this.config.modem === false) return null;
     const lijst = modemApparaten(this.hass?.entities);
     return this.config.device && lijst.includes(this.config.device) ? this.config.device : this.config.device ? null : lijst[0] ?? null;
   }
@@ -166,13 +206,36 @@ class ModemCard extends DacCard {
       this.rolSleutel_ = this.hass?.entities;
       this.rolApparaat_ = apparaat;
       this.rolUniek_ = this.uniek_;
-      this.rollen__ = modemRollen(this.hass?.entities, apparaat, this.uniek_);
+      this.rollen__ = apparaat ? modemRollen(this.hass?.entities, apparaat, this.uniek_) : {};
     }
     return this.rollen__;
   }
 
+  /** De gekozen router (een apparaat van UniFi Network), of null. */
+  routerApparaat_() {
+    const id = this.config.router;
+    return id && this.hass?.devices?.[id] ? id : null;
+  }
+
+  /** De rollen van de router, met wat er uit staat. Uit het register, anders uit `hass.entities`. */
+  routerRollen_() {
+    const id = this.routerApparaat_();
+    if (!id) return { rollen: { wan: [], wan2: [] }, uit: [], wanPoort: null };
+    const wanPoort = Number(this.config.wan_poort) || standaardWanPoort(this.hass?.devices?.[id]);
+    const sleutel = [this.hass?.entities, this.register_, id, wanPoort];
+    if (!this.routerSleutel_ || sleutel.some((x, i) => x !== this.routerSleutel_[i])) {
+      this.routerSleutel_ = sleutel;
+      const regels = this.register_?.unifi
+        ? this.register_.unifi.filter((e) => e.device_id === id)
+        : Object.values(this.hass?.entities ?? {}).filter((e) => e?.platform === ROUTER_PLATFORM && e.device_id === id);
+      this.routerRollen__ = { ...routerRollen(regels, wanPoort), wanPoort };
+    }
+    return this.routerRollen__;
+  }
+
   watched() {
-    return Object.values(this.rollen_());
+    const r = this.routerRollen_().rollen;
+    return [...Object.values(this.rollen_()), ...Object.values(r).flat()];
   }
 
   template() {
@@ -198,6 +261,17 @@ class ModemCard extends DacCard {
           <div class="rijen"></div>
           <button class="herstart" type="button" hidden>${resolve("power")}<span>${escapeHtml(t("Modem herstarten"))}</span></button>
         </div>
+        <div class="router" hidden>
+          <div class="rkop" role="button" tabindex="0">
+            <span class="rico">${resolve("wifi")}</span>
+            <span class="rtxt">
+              <span class="rnaam"></span>
+              <span class="rstand"><span class="stip"></span><span class="rwoord"></span></span>
+            </span>
+          </div>
+          <div class="tegels rtegels"></div>
+          <div class="ruit" hidden></div>
+        </div>
       </div>`;
   }
 
@@ -205,14 +279,20 @@ class ModemCard extends DacCard {
     this.open_ = false;
     const kwaliteit = () => {
       const r = this.rollen_();
-      const id = r.signal_quality ?? r.internet_access ?? r.status;
+      const id = r.signal_quality ?? r.internet_access ?? r.status ?? this.routerRollen_().rollen.stand;
       if (id) moreInfo(this, id);
     };
     this.on(this.$(".kop"), "click", kwaliteit);
-    this.on(this.$(".tegels"), "click", (e) => {
-      const id = e.target.closest("[data-id]")?.dataset.id;
+    this.on(this.$(".rkop"), "click", () => {
+      const id = this.routerRollen_().rollen.stand;
       if (id) moreInfo(this, id);
     });
+    for (const vak of this.$$(".tegels")) {
+      this.on(vak, "click", (e) => {
+        const id = e.target.closest("[data-id]")?.dataset.id;
+        if (id) moreInfo(this, id);
+      });
+    }
     this.on(this.$(".rijen"), "click", (e) => {
       const id = e.target.closest("[data-id]")?.dataset.id;
       if (id) moreInfo(this, id);
@@ -235,9 +315,10 @@ class ModemCard extends DacCard {
     this.teardown_.push(() => {
       dood = true;
     });
-    haalUniek(this.hass).then((kaart) => {
-      if (dood || !kaart) return;
-      this.uniek_ = kaart;
+    haalRegister(this.hass, this.config.router).then((register) => {
+      if (dood || !register) return;
+      this.register_ = register;
+      this.uniek_ = register.kaart;
       if (this.wired_) this.paint();
     });
   }
@@ -281,6 +362,37 @@ class ModemCard extends DacCard {
         s.kanalen?.tone,
         s.kanalen?.up == null ? t("downstream vergrendeld") : t("{n} upstream", { n: s.kanalen.up })
       ),
+    ].join("");
+  }
+
+  routerTegelsHtml_(rs, r) {
+    const stip = (tone) => (tone ? `<span class="stip" style="--stip:${TONES[tone]}"></span>` : "");
+    const tegel = (id, wat, waarde, tone, extra = "") =>
+      waarde == null
+        ? ""
+        : `<div class="tegel" role="button" tabindex="0" data-id="${escapeHtml(id ?? "")}">
+            <span class="wat">${escapeHtml(wat)}</span>
+            <span class="waarde">${stip(tone)}<span>${escapeHtml(waarde)}</span></span>
+            ${extra ? `<span class="extra">${escapeHtml(extra)}</span>` : ""}
+          </div>`;
+    const upd = rs.update;
+    return [
+      tegel(r.wan[0], t("Vertraging"), rs.wan?.waarde, rs.wan?.tone, t("naar internet")),
+      tegel(r.wan2[0], t("Vertraging WAN 2"), rs.wan2?.waarde, rs.wan2?.tone, t("naar internet")),
+      tegel(r.rx ?? r.tx, t("Verkeer nu"), rs.verkeer, null, t("Mbit/s op de WAN-poort")),
+      tegel(
+        r.link,
+        t("Poortsnelheid"),
+        rs.link?.waarde,
+        rs.link?.tone,
+        rs.link?.trager ? t("lager dan het abonnement ({abo})", { abo: rs.abonnement }) : t("WAN-poort")
+      ),
+      tegel(r.cpu, t("Processor"), rs.cpu?.waarde, rs.cpu?.tone),
+      tegel(r.geheugen, t("Geheugen"), rs.geheugen?.waarde, rs.geheugen?.tone),
+      tegel(r.temperatuur, t("Temperatuur"), rs.temperatuur?.waarde, rs.temperatuur?.tone),
+      upd
+        ? tegel(r.update, t("Firmware"), upd.beschikbaar ? t("Update beschikbaar") : upd.versie ?? t("Bijgewerkt"), upd.beschikbaar ? "warn" : null, upd.beschikbaar ? upd.versie ?? "" : t("bijgewerkt"))
+        : "",
     ].join("");
   }
 
@@ -359,40 +471,69 @@ class ModemCard extends DacCard {
     const c = this.config;
     const apparaat = this.apparaat_();
     const r = this.rollen_();
+    const routerId = this.routerApparaat_();
+    const router = this.routerRollen_();
+    const alleenRouter = !apparaat && Boolean(routerId);
     this.paintFoto_(apparaat);
 
-    const geen = !apparaat;
+    // Het icoon: het modem, of de router als die de hele kaart is.
+    const icoon = c.icon || (alleenRouter ? "wifi" : "modem");
+    const ico = this.$(".ico");
+    if (ico.dataset.icoon !== icoon) {
+      ico.dataset.icoon = icoon;
+      ico.innerHTML = resolve(icoon);
+    }
+
+    const geen = !apparaat && !routerId;
     const leeg = this.$(".leeg");
-    leeg.hidden = !geen;
-    if (geen) {
+    const routerWeg = Boolean(c.router) && !routerId;
+    leeg.hidden = !geen && !routerWeg;
+    if (routerWeg) leeg.textContent = t("Deze router staat niet meer in Home Assistant. Kies een andere in de editor.");
+    else if (geen) {
       leeg.textContent = c.device
         ? t("Dit modem staat niet meer in Home Assistant. Kies een ander in de editor.")
         : t("Geen modem gevonden. Voeg de integratie Ziggo Modem toe, dan staat hij hier vanzelf.");
     }
 
     const s = modemStand(this.hass?.states, r);
-    const naam = c.name || this.hass?.devices?.[apparaat]?.name_by_user || this.hass?.devices?.[apparaat]?.name || t("Modem");
+    const rs = routerId ? routerStand(this.hass?.states, router.rollen, { abonnement: apparaat ? modemAbonnement(this.hass?.states, r) : null }) : null;
+    const routerNaam = routerId ? this.hass?.devices?.[routerId]?.name_by_user || this.hass?.devices?.[routerId]?.name || t("Router") : "";
+
+    let naam;
+    let woord;
+    let tone;
+    let onder;
+    if (alleenRouter) {
+      naam = c.name || routerNaam;
+      woord = rs.internet ? t("Internet werkt") : rs.stand?.woord ?? t("Niet bereikbaar");
+      tone = rs.internet ? "good" : rs.stand?.tone ?? "neutral";
+      onder = rs.online ? t("Online sinds {duur}", { duur: rs.online }) : "";
+    } else {
+      naam = c.name || this.hass?.devices?.[apparaat]?.name_by_user || this.hass?.devices?.[apparaat]?.name || t("Modem");
+      woord = geen ? t("Niet gevonden") : s.kop;
+      tone = geen ? "neutral" : s.kopTone;
+      onder = geen
+        ? ""
+        : [s.online ? t("Online sinds {duur}", { duur: s.online }) : "", s.docsis ? `DOCSIS ${s.docsis}` : ""].filter(Boolean).join(" · ");
+    }
     this.text(".nm", naam);
-    this.text(".woord", geen ? t("Niet gevonden") : s.kop);
-    const kleur = TONES[geen ? "neutral" : s.kopTone] ?? TONES.neutral;
+    this.text(".woord", woord);
+    const kleur = TONES[tone] ?? TONES.neutral;
     this.$(".stand .stip").style.setProperty("--stip", kleur);
-    this.$(".ico").style.setProperty("--kleur", s.kopTone === "good" || geen ? TONES.accent : kleur);
-
-    const onder = [s.online ? t("Online sinds {duur}", { duur: s.online }) : "", s.docsis ? `DOCSIS ${s.docsis}` : ""]
-      .filter(Boolean)
-      .join(" · ");
+    ico.style.setProperty("--kleur", tone === "good" || geen ? TONES.accent : kleur);
     this.text(".onder", onder);
-    this.$(".kop .onder").hidden = !onder || geen;
+    this.$(".kop .onder").hidden = !onder;
 
+    const metModem = Boolean(apparaat);
     const tegels = this.$(".tegels");
-    const html = geen || !s.bereikbaar ? "" : this.tegelsHtml_(s, r);
+    const html = !metModem || !s.bereikbaar ? "" : this.tegelsHtml_(s, r);
     if (tegels.dataset.html !== html) {
       tegels.dataset.html = html;
       tegels.innerHTML = html;
     }
     tegels.hidden = !html;
 
-    const m = geen ? { html: "" } : this.meldingHtml_(s);
+    const m = !metModem ? { html: "" } : this.meldingHtml_(s);
     const melding = this.$(".melding");
     if (melding.dataset.html !== m.html) {
       melding.dataset.html = m.html;
@@ -401,8 +542,10 @@ class ModemCard extends DacCard {
     melding.hidden = !m.html;
     if (m.tone) melding.style.setProperty("--kleur", TONES[m.tone]);
 
-    const diagHtml = geen || c.diagnose === false ? "" : this.diagHtml_(s, r);
-    const metKnop = Boolean(c.herstart && r.reboot);
+    this.paintRouter_(routerId, router, rs, routerNaam, alleenRouter);
+
+    const diagHtml = !metModem || c.diagnose === false ? "" : this.diagHtml_(s, r);
+    const metKnop = Boolean(metModem && c.herstart && r.reboot);
     const kop = this.$(".diag-kop");
     kop.hidden = !diagHtml && !metKnop;
     kop.setAttribute("aria-expanded", String(this.open_));
@@ -419,6 +562,44 @@ class ModemCard extends DacCard {
     this.$(".diag").hidden = kop.hidden || !this.open_;
 
     meetRaster(this.$(".card"));
+  }
+
+  /** Het routerdeel: een eigen kopregel onder het modem, de tegels, en wat er uit staat. */
+  paintRouter_(routerId, router, rs, routerNaam, alleenRouter) {
+    const vak = this.$(".router");
+    vak.hidden = !routerId;
+    if (!routerId) return;
+    vak.classList.toggle("onder-modem", !alleenRouter);
+    this.$(".rkop").hidden = alleenRouter;
+    if (!alleenRouter) {
+      this.text(".rnaam", routerNaam);
+      const woord = rs.stand ? [rs.stand.woord, rs.online ? t("online sinds {duur}", { duur: rs.online }) : ""].filter(Boolean).join(" · ") : t("Niet bereikbaar");
+      this.text(".rwoord", woord);
+      const kleur = TONES[rs.stand?.tone ?? "neutral"];
+      this.$(".rstand .stip").style.setProperty("--stip", kleur);
+      this.$(".rico").style.setProperty("--kleur", rs.stand?.tone === "good" ? TONES.accent : kleur);
+    }
+    const tegels = this.$(".rtegels");
+    const html = this.routerTegelsHtml_(rs, router.rollen);
+    if (tegels.dataset.html !== html) {
+      tegels.dataset.html = html;
+      tegels.innerHTML = html;
+    }
+    tegels.hidden = !html;
+
+    const regels = [];
+    if (router.uit.length) {
+      regels.push(
+        t("Staat uit in Home Assistant: {lijst}. Zet ze aan bij het apparaat {naam}.", {
+          lijst: router.uit.map((u) => t(ROL_NAMEN[u.rol === "wan2" ? "wan" : u.rol])).filter((x, i, a) => a.indexOf(x) === i).join(", "),
+          naam: routerNaam,
+        })
+      );
+    }
+    if (router.wanPoort == null) regels.push(t("Kies de WAN-poort in de editor, dan staan verkeer en poortsnelheid erbij."));
+    const uit = this.$(".ruit");
+    uit.textContent = regels.join(" ");
+    uit.hidden = !regels.length;
   }
 
   getCardSize() {
@@ -440,7 +621,7 @@ class ModemCard extends DacCard {
 
 class ModemEditor extends DacEditor {
   defaults() {
-    return { merk: "auto", diagnose: true, herstart: false };
+    return { modem: true, merk: "auto", diagnose: true, herstart: false };
   }
 
   /**
@@ -469,35 +650,44 @@ class ModemEditor extends DacEditor {
   schema() {
     const types = typeKeuzes(this.config_?.merk, MODEMS);
     return [
-      { name: "device", selector: { device: { integration: MODEM_PLATFORM } } },
+      { name: "modem", selector: sel.bool() },
+      ...(this.config_?.modem === false ? [] : [{ name: "device", selector: { device: { integration: MODEM_PLATFORM } } }]),
       { name: "name", selector: sel.text() },
       { name: "merk", selector: sel.select(merkKeuzes(MODEMS)) },
       ...(types.length ? [{ name: "model", selector: sel.select(types) }] : []),
       { name: "diagnose", selector: sel.bool() },
       { name: "herstart", selector: sel.bool() },
+      { name: "router", selector: { device: { integration: ROUTER_PLATFORM } } },
+      ...(this.config_?.router ? [{ name: "wan_poort", selector: sel.number(1, 64) }] : []),
     ];
   }
 
   label(s) {
     return (
       {
+        modem: t("Modem tonen"),
         device: t("Modem"),
         name: t("Naam"),
         merk: t("Merk"),
         model: t("Type"),
         diagnose: t("Diagnose tonen"),
         herstart: t("Knop Modem herstarten"),
+        router: t("Router"),
+        wan_poort: t("WAN-poort"),
       }[s.name] ?? super.label(s)
     );
   }
 
   helper(s) {
     return {
+      modem: t("Uit: alleen de router, bijvoorbeeld voor een tweede kaart."),
       device: t("Leeg laten: het eerste modem van de integratie Ziggo Modem."),
       name: t("Leeg laten: de naam van het apparaat."),
       merk: t("Automatisch: je eigen afbeelding als je die kiest, anders de foto bij het modem."),
       diagnose: t("De foutentellers onder de tegels, dicht tot je erop tikt."),
       herstart: t("Onder Diagnose, altijd met een vraag ervoor. Herstarten haalt het internet in huis een paar minuten plat."),
+      router: t("Een UniFi-gateway (Dream Machine en zo), van de integratie UniFi Network. Staat onder het modem; zonder modem is hij de hele kaart."),
+      wan_poort: t("Het nummer van de poort waar internet op binnenkomt. Leeg: de standaard voor het model (Dream Machine Pro: 9)."),
     }[s.name];
   }
 }
@@ -505,7 +695,7 @@ class ModemEditor extends DacEditor {
 registerEditor("domotiapp-modem-card-editor", ModemEditor);
 registerCard("domotiapp-modem-card", ModemCard, {
   name: nt("DomotiApp Modem"),
-  description: nt("Of het internet werkt en hoe goed het signaal op de kabel is, met een afbeelding van het modem."),
+  description: nt("Of het internet werkt en hoe goed het signaal op de kabel is, met een afbeelding van het modem, en de UniFi-router erbij."),
 });
 
 export { ModemCard };

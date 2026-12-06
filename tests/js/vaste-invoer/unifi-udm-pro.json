@@ -1,0 +1,1203 @@
+{
+ "_bron": "Dump van een echte installatie (6 december 2026, HA 2026.11.3), UniFi Network en UniFi Protect voor dezelfde UDM Pro. Geanonimiseerd: MAC, serienummer, de naam van het netwerk en de device_id's. Wat disabled_by heeft, staat uit en heeft geen toestand.",
+ "apparaten": [
+  {
+   "id": "apparaat_unifi",
+   "manufacturer": "Ubiquiti Networks",
+   "model": "UDMPRO",
+   "model_id": "UDM-PRO",
+   "sw_version": "6.0.19.36569",
+   "hw_version": "23",
+   "entry_type": null,
+   "platform": "unifi"
+  },
+  {
+   "id": "apparaat_protect",
+   "manufacturer": "Ubiquiti",
+   "model": "UDM Pro",
+   "model_id": "UDM-PRO",
+   "sw_version": "7.3.74",
+   "hw_version": "23",
+   "entry_type": null,
+   "platform": "unifiprotect"
+  }
+ ],
+ "register": [
+  {
+   "entity_id": "button.dream_machine_pro_restart",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "device_restart-aa:bb:cc:dd:ee:ff",
+   "translation_key": null,
+   "original_name": "Herstarten",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "device_tracker.dream_machine_pro",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "aa:bb:cc:dd:ee:ff",
+   "translation_key": null,
+   "original_name": null,
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_clients",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "device_clients-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_clients",
+   "original_name": "Clients",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_uptime",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "device_uptime-aa:bb:cc:dd:ee:ff",
+   "translation_key": null,
+   "original_name": "Uptime",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_state",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "device_state-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_state",
+   "original_name": "Status",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_cpu_utilization",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "cpu_utilization-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_cpu_utilization",
+   "original_name": "CPU-gebruik",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_memory_utilization",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "memory_utilization-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_memory_utilization",
+   "original_name": "Geheugengebruik",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_microsoft_wan_latency",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "microsoft_wan_latency-aa:bb:cc:dd:ee:ff",
+   "translation_key": "wan_latency",
+   "original_name": "Microsoft WAN vertraging",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_google_wan_latency",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "google_wan_latency-aa:bb:cc:dd:ee:ff",
+   "translation_key": "wan_latency",
+   "original_name": "Google WAN vertraging",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_cloudflare_wan_latency",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "cloudflare_wan_latency-aa:bb:cc:dd:ee:ff",
+   "translation_key": "wan_latency",
+   "original_name": "Cloudflare WAN vertraging",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_microsoft_wan2_latency",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "microsoft_wan2_latency-aa:bb:cc:dd:ee:ff",
+   "translation_key": "wan_latency",
+   "original_name": "Microsoft WAN2 vertraging",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_google_wan2_latency",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "google_wan2_latency-aa:bb:cc:dd:ee:ff",
+   "translation_key": "wan_latency",
+   "original_name": "Google WAN2 vertraging",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_cloudflare_wan2_latency",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "cloudflare_wan2_latency-aa:bb:cc:dd:ee:ff",
+   "translation_key": "wan_latency",
+   "original_name": "Cloudflare WAN2 vertraging",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_dream_machine_pro_cpu_temperature",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "temperature-cpu-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_sub_temperature",
+   "original_name": "CPU temperatuur",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_dream_machine_pro_local_temperature",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "temperature-local-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_sub_temperature",
+   "original_name": "Local temperatuur",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_dream_machine_pro_phy_temperature",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "temperature-phy-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_sub_temperature",
+   "original_name": "PHY temperatuur",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "update.dream_machine_pro",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "device_update-aa:bb:cc:dd:ee:ff",
+   "translation_key": null,
+   "original_name": "Firmware",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "binary_sensor.dream_machine_pro_hdd_1",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_disk_health_0",
+   "translation_key": null,
+   "original_name": "HDD 1",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_uptime_2",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_uptime",
+   "translation_key": "uptime",
+   "original_name": "Bedrijfstijd",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_storage_utilization",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_storage_utilization",
+   "translation_key": "storage_utilization",
+   "original_name": "Opslaggebruik",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_type_timelapse_video",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_record_rotating",
+   "translation_key": "type_timelapse_video",
+   "original_name": "Type: timelapse-video",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_type_continuous_video",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_record_timelapse",
+   "translation_key": "type_continuous_video",
+   "original_name": "Type: continue video",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_type_detections_video",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_record_detections",
+   "translation_key": "type_detections_video",
+   "original_name": "Type: detecties video",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_resolution_hd_video",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_resolution_HD",
+   "translation_key": "resolution_hd_video",
+   "original_name": "Resolutie: HD-video",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_resolution_4k_video",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_resolution_4K",
+   "translation_key": "resolution_4k_video",
+   "original_name": "Resolutie: 4K-video",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_resolution_free_space",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_resolution_free",
+   "translation_key": "resolution_free_space",
+   "original_name": "Resolutie: vrije ruimte",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_recording_capacity",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_record_capacity",
+   "translation_key": "recording_capacity",
+   "original_name": "Opnamecapaciteit",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_cpu_utilization_2",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_cpu_utilization",
+   "translation_key": "cpu_utilization",
+   "original_name": "CPU utilization",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "integration"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_cpu_temperature",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_cpu_temperature",
+   "translation_key": "cpu_temperature",
+   "original_name": "CPU temperature",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "integration"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_memory_utilization_2",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_memory_utilization",
+   "translation_key": "memory_utilization",
+   "original_name": "Geheugengebruik",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "integration"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_analytics_enabled",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_analytics_enabled",
+   "translation_key": "analytics_enabled",
+   "original_name": "Analytics ingeschakeld",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_insights_enabled",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_insights_enabled",
+   "translation_key": "insights_enabled",
+   "original_name": "Inzichten ingeschakeld",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_1",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_1",
+   "translation_key": null,
+   "original_name": "Port 1",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_sfp_1",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_10",
+   "translation_key": null,
+   "original_name": "SFP+ 1",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_sfp_2",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_11",
+   "translation_key": null,
+   "original_name": "SFP+ 2",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_2",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_2",
+   "translation_key": null,
+   "original_name": "Port 2",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_3",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_3",
+   "translation_key": null,
+   "original_name": "Port 3",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_4",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_4",
+   "translation_key": null,
+   "original_name": "Port 4",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_5",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_5",
+   "translation_key": null,
+   "original_name": "Port 5",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_6",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_6",
+   "translation_key": null,
+   "original_name": "Port 6",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_7",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_7",
+   "translation_key": null,
+   "original_name": "Port 7",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_8",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_8",
+   "translation_key": null,
+   "original_name": "Port 8",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "switch.dream_machine_pro_port_9",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port-aa:bb:cc:dd:ee:ff_9",
+   "translation_key": null,
+   "original_name": "Port 9",
+   "original_device_class": null,
+   "entity_category": "config",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_1_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_1",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 1 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_sfp_1_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_10",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "SFP+ 1 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_sfp_2_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_11",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "SFP+ 2 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_2_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_2",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 2 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_3_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_3",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 3 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_4_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_4",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 4 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_5_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_5",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 5 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_6_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_6",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 6 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_7_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_7",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 7 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_8_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_8",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 8 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_9_rx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_rx-aa:bb:cc:dd:ee:ff_9",
+   "translation_key": "port_bandwidth_rx",
+   "original_name": "Port 9 RX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_1_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_1",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 1 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_sfp_1_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_10",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "SFP+ 1 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_sfp_2_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_11",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "SFP+ 2 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_2_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_2",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 2 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_3_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_3",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 3 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_4_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_4",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 4 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_5_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_5",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 5 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_6_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_6",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 6 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_7_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_7",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 7 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_8_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_8",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 8 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_9_tx",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_tx-aa:bb:cc:dd:ee:ff_9",
+   "translation_key": "port_bandwidth_tx",
+   "original_name": "Port 9 TX",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_1_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_1",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 1 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_sfp_1_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_10",
+   "translation_key": "port_link_speed",
+   "original_name": "SFP+ 1 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_sfp_2_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_11",
+   "translation_key": "port_link_speed",
+   "original_name": "SFP+ 2 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_2_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_2",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 2 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_3_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_3",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 3 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_4_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_4",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 4 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_5_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_5",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 5 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_6_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_6",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 6 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_7_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_7",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 7 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_8_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_8",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 8 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "user"
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_port_9_link_speed",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "port_link_speed-aa:bb:cc:dd:ee:ff_9",
+   "translation_key": "port_link_speed",
+   "original_name": "Port 9 verbindingssnelheid",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": null
+  },
+  {
+   "entity_id": "alarm_control_panel.dream_machine_pro_alarm_manager",
+   "platform": "unifiprotect",
+   "device_id": "apparaat_protect",
+   "unique_id": "aa:bb:cc:dd:ee:ff_alarm",
+   "translation_key": "nvr_alarm",
+   "original_name": "Alarm Manager",
+   "original_device_class": null,
+   "entity_category": null,
+   "disabled_by": null
+  },
+  {
+   "entity_id": "sensor.dream_machine_pro_uplink_mac",
+   "platform": "unifi",
+   "device_id": "apparaat_unifi",
+   "unique_id": "device_uplink_mac-aa:bb:cc:dd:ee:ff",
+   "translation_key": "device_uplink_mac",
+   "original_name": "Uplink MAC",
+   "original_device_class": null,
+   "entity_category": "diagnostic",
+   "disabled_by": "integration"
+  }
+ ],
+ "states": {
+  "sensor.dream_machine_pro_clients": {
+   "state": "0",
+   "attributes": {
+    "state_class": "measurement",
+    "friendly_name": "Dream Machine Pro  Clients"
+   }
+  },
+  "sensor.dream_machine_pro_uptime": {
+   "state": "2026-11-30T15:06:16+00:00",
+   "attributes": {
+    "device_class": "uptime",
+    "friendly_name": "Dream Machine Pro  Uptime"
+   }
+  },
+  "sensor.dream_machine_pro_state": {
+   "state": "connected",
+   "attributes": {
+    "options": [
+     "disconnected",
+     "connected",
+     "pending",
+     "firmware_mismatch",
+     "upgrading",
+     "provisioning",
+     "heartbeat_missed",
+     "adopting",
+     "deleting",
+     "inform_error",
+     "adoption_failed",
+     "isolated"
+    ],
+    "device_class": "enum",
+    "friendly_name": "Dream Machine Pro  Status"
+   }
+  },
+  "sensor.dream_machine_pro_cpu_utilization": {
+   "state": "31.2",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "Dream Machine Pro  CPU-gebruik"
+   }
+  },
+  "sensor.dream_machine_pro_memory_utilization": {
+   "state": "62.1",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "friendly_name": "Dream Machine Pro  Geheugengebruik"
+   }
+  },
+  "sensor.dream_machine_pro_microsoft_wan_latency": {
+   "state": "14",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "ms",
+    "device_class": "duration",
+    "friendly_name": "Dream Machine Pro  Microsoft WAN vertraging"
+   }
+  },
+  "sensor.dream_machine_pro_google_wan_latency": {
+   "state": "10",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "ms",
+    "device_class": "duration",
+    "friendly_name": "Dream Machine Pro  Google WAN vertraging"
+   }
+  },
+  "sensor.dream_machine_pro_cloudflare_wan_latency": {
+   "state": "11",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "ms",
+    "device_class": "duration",
+    "friendly_name": "Dream Machine Pro  Cloudflare WAN vertraging"
+   }
+  },
+  "sensor.dream_machine_pro_microsoft_wan2_latency": {
+   "state": "unknown",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "ms",
+    "device_class": "duration",
+    "friendly_name": "Dream Machine Pro  Microsoft WAN2 vertraging"
+   }
+  },
+  "sensor.dream_machine_pro_google_wan2_latency": {
+   "state": "unknown",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "ms",
+    "device_class": "duration",
+    "friendly_name": "Dream Machine Pro  Google WAN2 vertraging"
+   }
+  },
+  "sensor.dream_machine_pro_cloudflare_wan2_latency": {
+   "state": "unknown",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "ms",
+    "device_class": "duration",
+    "friendly_name": "Dream Machine Pro  Cloudflare WAN2 vertraging"
+   }
+  },
+  "sensor.dream_machine_pro_dream_machine_pro_cpu_temperature": {
+   "state": "39.75",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "°C",
+    "device_class": "temperature",
+    "friendly_name": "Dream Machine Pro  CPU temperatuur"
+   }
+  },
+  "sensor.dream_machine_pro_dream_machine_pro_local_temperature": {
+   "state": "39.0",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "°C",
+    "device_class": "temperature",
+    "friendly_name": "Dream Machine Pro  Local temperatuur"
+   }
+  },
+  "sensor.dream_machine_pro_dream_machine_pro_phy_temperature": {
+   "state": "39.0",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "°C",
+    "device_class": "temperature",
+    "friendly_name": "Dream Machine Pro  PHY temperatuur"
+   }
+  },
+  "update.dream_machine_pro": {
+   "state": "off",
+   "attributes": {
+    "auto_update": false,
+    "display_precision": 0,
+    "installed_version": "6.0.19.36569",
+    "in_progress": false,
+    "latest_version": "6.0.19.36569",
+    "release_summary": null,
+    "release_url": null,
+    "skipped_version": null,
+    "title": null,
+    "update_percentage": null,
+    "device_class": "firmware",
+    "entity_picture": "/api/brands/integration/unifi/icon.png",
+    "friendly_name": "Dream Machine Pro  Firmware",
+    "supported_features": 5
+   }
+  },
+  "binary_sensor.dream_machine_pro_hdd_1": {
+   "state": "off",
+   "attributes": {
+    "attribution": "Powered by UniFi Protect Server",
+    "device_class": "problem",
+    "friendly_name": "Dream Machine Pro  HDD 1"
+   }
+  },
+  "sensor.dream_machine_pro_uptime_2": {
+   "state": "2026-11-30T15:06:00+00:00",
+   "attributes": {
+    "attribution": "Powered by UniFi Protect Server",
+    "device_class": "timestamp",
+    "friendly_name": "Dream Machine Pro  Bedrijfstijd"
+   }
+  },
+  "sensor.dream_machine_pro_storage_utilization": {
+   "state": "98.98",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Opslaggebruik"
+   }
+  },
+  "sensor.dream_machine_pro_type_timelapse_video": {
+   "state": "0.11",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Type: timelapse-video"
+   }
+  },
+  "sensor.dream_machine_pro_type_continuous_video": {
+   "state": "99.89",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Type: continue video"
+   }
+  },
+  "sensor.dream_machine_pro_type_detections_video": {
+   "state": "0",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Type: detecties video"
+   }
+  },
+  "sensor.dream_machine_pro_resolution_hd_video": {
+   "state": "unknown",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Resolutie: HD-video"
+   }
+  },
+  "sensor.dream_machine_pro_resolution_4k_video": {
+   "state": "unknown",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Resolutie: 4K-video"
+   }
+  },
+  "sensor.dream_machine_pro_resolution_free_space": {
+   "state": "unknown",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "%",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Resolutie: vrije ruimte"
+   }
+  },
+  "sensor.dream_machine_pro_recording_capacity": {
+   "state": "3624993",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "s",
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Opnamecapaciteit"
+   }
+  },
+  "switch.dream_machine_pro_analytics_enabled": {
+   "state": "on",
+   "attributes": {
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Analytics ingeschakeld"
+   }
+  },
+  "switch.dream_machine_pro_insights_enabled": {
+   "state": "on",
+   "attributes": {
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Inzichten ingeschakeld"
+   }
+  },
+  "sensor.dream_machine_pro_sfp_2_rx": {
+   "state": "0.0",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "Mbit/s",
+    "device_class": "data_rate",
+    "friendly_name": "Dream Machine Pro  SFP+ 2 RX"
+   }
+  },
+  "sensor.dream_machine_pro_port_9_rx": {
+   "state": "36.908832",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "Mbit/s",
+    "device_class": "data_rate",
+    "friendly_name": "Dream Machine Pro  Port 9 RX"
+   }
+  },
+  "sensor.dream_machine_pro_sfp_2_tx": {
+   "state": "0.0",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "Mbit/s",
+    "device_class": "data_rate",
+    "friendly_name": "Dream Machine Pro  SFP+ 2 TX"
+   }
+  },
+  "sensor.dream_machine_pro_port_9_tx": {
+   "state": "0.476672",
+   "attributes": {
+    "state_class": "measurement",
+    "unit_of_measurement": "Mbit/s",
+    "device_class": "data_rate",
+    "friendly_name": "Dream Machine Pro  Port 9 TX"
+   }
+  },
+  "sensor.dream_machine_pro_sfp_2_link_speed": {
+   "state": "10",
+   "attributes": {
+    "unit_of_measurement": "Mbit/s",
+    "device_class": "data_rate",
+    "friendly_name": "Dream Machine Pro  SFP+ 2 verbindingssnelheid"
+   }
+  },
+  "sensor.dream_machine_pro_port_9_link_speed": {
+   "state": "1000",
+   "attributes": {
+    "unit_of_measurement": "Mbit/s",
+    "device_class": "data_rate",
+    "friendly_name": "Dream Machine Pro  Port 9 verbindingssnelheid"
+   }
+  },
+  "alarm_control_panel.dream_machine_pro_alarm_manager": {
+   "state": "disarmed",
+   "attributes": {
+    "code_format": null,
+    "changed_by": null,
+    "code_arm_required": false,
+    "attribution": "Powered by UniFi Protect Server",
+    "friendly_name": "Dream Machine Pro  Alarm Manager",
+    "supported_features": 2
+   }
+  }
+ }
+}

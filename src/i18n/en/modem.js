@@ -76,8 +76,52 @@ export const MODEM = {
   "Onder Diagnose, altijd met een vraag ervoor. Herstarten haalt het internet in huis een paar minuten plat.":
     "Under Diagnostics, always with a question first. Restarting takes the internet in the house down for a few minutes.",
   "DomotiApp Modem": "DomotiApp Modem",
-  "Of het internet werkt en hoe goed het signaal op de kabel is, met een afbeelding van het modem.":
-    "Whether the internet works and how good the signal on the cable is, with an image of the modem.",
+  "Of het internet werkt en hoe goed het signaal op de kabel is, met een afbeelding van het modem, en de UniFi-router erbij.":
+    "Whether the internet works and how good the signal on the cable is, with an image of the modem, and the UniFi router with it.",
+  "Vertraging": "Latency",
+  "naar internet": "to the internet",
+  "Vertraging WAN 2": "Latency WAN 2",
+  "Verkeer nu": "Traffic now",
+  "WAN-poort": "WAN port",
+  "Mbit/s op de WAN-poort": "Mbit/s on the WAN port",
+  "Poortsnelheid": "Port speed",
+  "lager dan het abonnement ({abo})": "lower than the subscription ({abo})",
+  "Processor": "Processor",
+  "Geheugen": "Memory",
+  "Firmware": "Firmware",
+  "Update beschikbaar": "Update available",
+  "Bijgewerkt": "Up to date",
+  "bijgewerkt": "up to date",
+  "Deze router staat niet meer in Home Assistant. Kies een andere in de editor.":
+    "This router is no longer in Home Assistant. Choose another one in the editor.",
+  "Router": "Router",
+  "Modem tonen": "Show modem",
+  "Uit: alleen de router, bijvoorbeeld voor een tweede kaart.": "Off: only the router, for example for a second card.",
+  "online sinds {duur}": "online for {duur}",
+  "Staat uit in Home Assistant: {lijst}. Zet ze aan bij het apparaat {naam}.":
+    "Disabled in Home Assistant: {lijst}. Enable them on the device {naam}.",
+  "Kies de WAN-poort in de editor, dan staan verkeer en poortsnelheid erbij.":
+    "Choose the WAN port in the editor to show traffic and port speed.",
+  "Een UniFi-gateway (Dream Machine en zo), van de integratie UniFi Network. Staat onder het modem; zonder modem is hij de hele kaart.":
+    "A UniFi gateway (Dream Machine and the like), from the UniFi Network integration. Shown below the modem; without a modem it is the whole card.",
+  "Het nummer van de poort waar internet op binnenkomt. Leeg: de standaard voor het model (Dream Machine Pro: 9).":
+    "The number of the port where the internet comes in. Empty: the default for the model (Dream Machine Pro: 9).",
+
+  // router-logica.js
+  "Uptime": "Uptime",
+  "CPU-gebruik": "CPU usage",
+  "Geheugengebruik": "Memory usage",
+  "WAN-vertraging": "WAN latency",
+  "Ontvangen op de WAN-poort": "Received on the WAN port",
+  "Verzonden op de WAN-poort": "Sent on the WAN port",
+  "Snelheid van de WAN-poort": "WAN port speed",
+  "Verbonden": "Connected",
+  "Niet verbonden": "Not connected",
+  "Geen contact": "No contact",
+  "Wordt bijgewerkt": "Updating",
+  "Wordt ingesteld": "Provisioning",
+  "Wacht op adoptie": "Waiting for adoption",
+  "Wordt geadopteerd": "Being adopted",
 
   // icoon-zoek.js
   "modem": "modem",
