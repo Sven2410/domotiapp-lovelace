@@ -376,3 +376,6 @@ export function modemStand(states, r) {
     api: leeg(st("api_status")?.state) ? null : st("api_status").state,
   };
 }
+
+/** De download van het abonnement in Mbit/s, of null: om de WAN-poort van de router naast te leggen. */
+export const modemAbonnement = (states, r) => (r?.ds_rate ? getal(states?.[r.ds_rate]?.state) : null);
