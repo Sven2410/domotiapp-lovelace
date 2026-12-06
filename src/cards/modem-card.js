@@ -33,7 +33,7 @@ import { meetRaster, volgRaster } from "../rasterhoogte.js";
 import { vraagBevestiging } from "../vraag.js";
 import { MODEMS, MODEM_PLATFORM, aantal, modemAbonnement, modemAfbeelding, modemApparaten, modemRollen, modemStand } from "./modem-logica.js";
 import { metType, merkKeuzes, typeKeuzes } from "./productfoto.js";
-import { ROL_NAMEN, ROUTER_PLATFORM, routerRollen, routerStand, standaardWanPoort } from "./router-logica.js";
+import { ROL_NAMEN, ROUTER_PLATFORM, routerAfbeelding, routerRollen, routerStand, standaardWanPoort } from "./router-logica.js";
 import { locale, nt, t } from "../taal.js";
 
 /**
@@ -181,11 +181,22 @@ class ModemCard extends DacCard {
       border: 1px solid color-mix(in srgb, var(--kleur, var(--dac-accent-hi)) 45%, transparent);
     }
     .rico .icon { width: 18px; height: 18px; }
+    /* Een router is breed en laag: een eigen vak, net als de foto van het modem op het thema. */
+    .rfoto {
+      display: block; flex: 0 0 auto; width: 64px; height: 42px; padding: 4px; object-fit: contain;
+      border-radius: var(--dac-radius-sm); border: 1px solid var(--dac-border);
+      background: radial-gradient(ellipse at 50% 45%, rgba(var(--dac-tint), .2), rgba(var(--dac-tint), .06) 75%);
+    }
+    .foto.liggend { width: 88px; height: 64px; }
     .rkop .rtxt { min-width: 0; display: flex; flex-direction: column; }
     .rkop .rnaam { font-size: 12.5px; color: var(--dac-ink-2); line-height: 1.25; }
     .rkop .rstand { font-size: 15px; font-weight: 500; line-height: 1.25; display: flex; align-items: center; gap: 7px; }
+    .rkop .ronder { font-size: 12px; line-height: 1.3; color: var(--dac-ink-2); }
     .ruit { font-size: 12px; line-height: 1.4; color: var(--dac-warn); }
 
+    /* Een smalle kaart krijgt een kleinere foto, anders blijft er naast de foto geen ruimte voor de stand.
+       Achteraan, zodat hij voor .foto.liggend gaat. */
+    @container (max-width: 280px) { .foto { width: 48px; height: 60px; padding: 4px; } .foto.liggend { width: 56px; height: 40px; } }
     @media (prefers-reduced-motion: reduce) { .diag-kop .icon { transition: none; } }
   `;
 
@@ -263,10 +274,12 @@ class ModemCard extends DacCard {
         </div>
         <div class="router" hidden>
           <div class="rkop" role="button" tabindex="0">
+            <img class="rfoto" alt="" hidden />
             <span class="rico">${resolve("wifi")}</span>
             <span class="rtxt">
               <span class="rnaam"></span>
               <span class="rstand"><span class="stip"></span><span class="rwoord"></span></span>
+              <span class="ronder" hidden></span>
             </span>
           </div>
           <div class="tegels rtegels"></div>
@@ -445,10 +458,20 @@ class ModemCard extends DacCard {
     ].join("");
   }
 
-  /** De foto: een eigen afbeelding, de foto bij het type, of het icoon. */
-  paintFoto_(apparaat) {
-    const bron = modemAfbeelding(this.config, apparaat ? this.hass?.devices?.[apparaat] ?? null : null);
-    const img = this.$(".foto");
+  /**
+   * De foto: een eigen afbeelding, de foto bij het type, of het icoon. Is de router de hele
+   * kaart, dan de eigen afbeelding of de foto van de router.
+   */
+  paintFoto_(apparaat, alleenRouter, routerId) {
+    const bron = alleenRouter
+      ? this.config.image || routerAfbeelding(this.hass?.devices?.[routerId] ?? null)
+      : modemAfbeelding(this.config, apparaat ? this.hass?.devices?.[apparaat] ?? null : null);
+    this.zetFoto_(this.$(".foto"), this.$(".ico"), bron);
+    this.$(".foto").classList.toggle("liggend", alleenRouter);
+  }
+
+  /** Een foto in een img, en het icoon ernaast als hij er niet is of niet laadt. */
+  zetFoto_(img, ico, bron) {
     if (img.dataset.bron !== bron) {
       img.dataset.bron = bron;
       img.dataset.kapot = "";
@@ -464,7 +487,7 @@ class ModemCard extends DacCard {
     }
     const toon = Boolean(bron) && img.dataset.kapot !== "1";
     img.hidden = !toon;
-    this.$(".ico").hidden = toon;
+    ico.hidden = toon;
   }
 
   paint() {
@@ -474,7 +497,7 @@ class ModemCard extends DacCard {
     const routerId = this.routerApparaat_();
     const router = this.routerRollen_();
     const alleenRouter = !apparaat && Boolean(routerId);
-    this.paintFoto_(apparaat);
+    this.paintFoto_(apparaat, alleenRouter, routerId);
 
     // Het icoon: het modem, of de router als die de hele kaart is.
     const icoon = c.icon || (alleenRouter ? "wifi" : "modem");
@@ -572,9 +595,12 @@ class ModemCard extends DacCard {
     vak.classList.toggle("onder-modem", !alleenRouter);
     this.$(".rkop").hidden = alleenRouter;
     if (!alleenRouter) {
+      this.zetFoto_(this.$(".rfoto"), this.$(".rico"), routerAfbeelding(this.hass?.devices?.[routerId] ?? null));
       this.text(".rnaam", routerNaam);
-      const woord = rs.stand ? [rs.stand.woord, rs.online ? t("online sinds {duur}", { duur: rs.online }) : ""].filter(Boolean).join(" · ") : t("Niet bereikbaar");
-      this.text(".rwoord", woord);
+      this.text(".rwoord", rs.stand?.woord ?? t("Niet bereikbaar"));
+      const onder = rs.online ? t("Online sinds {duur}", { duur: rs.online }) : "";
+      this.text(".ronder", onder);
+      this.$(".ronder").hidden = !onder;
       const kleur = TONES[rs.stand?.tone ?? "neutral"];
       this.$(".rstand .stip").style.setProperty("--stip", kleur);
       this.$(".rico").style.setProperty("--kleur", rs.stand?.tone === "good" ? TONES.accent : kleur);
