@@ -57,6 +57,9 @@ PNG_HANDTEKENING = b"\x89PNG\r\n\x1a\n"
 # (11 oktober 2026). Ook hier: alleen aanvullen, nooit hernoemen of weghalen --
 # een gekozen foto staat als pad in het dashboard.
 VASTE_WEBP = [
+    # Sinds 0.150.0: de modemkaart. Foto van de eigenaar, met zijn ja op het fotorecht
+    # (6 december 2026).
+    "modems/ziggo-smartwifi-modem.webp",
     # Sinds 0.93.0: Fujitsu General op de airco-kaart. Met toestemming van de eigenaar
     # (31 oktober 2026).
     "aircos/fujitsu-general.webp",

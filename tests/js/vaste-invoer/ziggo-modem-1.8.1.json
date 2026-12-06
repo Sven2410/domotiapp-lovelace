@@ -1,0 +1,498 @@
+{
+ "_bron": "Opgebouwd, geen dump van een installatie: de vorm uit de broncode van ziggo_modem 1.8.1 (sensor.py, binary_sensor.py, entity.py), de toestanden zoals de beheersessie ze op 6 december 2026 doorgaf. De teksten van de integratie zijn vervangen.",
+ "apparaat": {
+  "id": "modemtoestel",
+  "manufacturer": "Sagemcom",
+  "model": "SmartWifi modem (DOCSIS 3.1)",
+  "name": "Ziggo Modem",
+  "name_by_user": null
+ },
+ "register": [
+  {
+   "entity_id": "binary_sensor.ziggo_modem_internettoegang",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_internet_access",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "binary_sensor.ziggo_modem_internet_storing",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_internet_outage",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "binary_sensor.ziggo_modem_kabelprobleem",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_cable_issue",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "binary_sensor.ziggo_modem_upstream_timeouts_aanwezig",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_upstream_timeouts",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_modem_status",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_status",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_uptime",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_uptime",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_signaalkwaliteit",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_signal_quality",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_signaalkwaliteit_uitleg",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_signal_quality_explanation",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_signaalkwaliteit_advies",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_signal_quality_advice",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_software_status",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_software",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_downstream_kanalen",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ds_channels",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_downstream_gelocked",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ds_locked",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_downstream_power",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ds_power",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_downstream_snr",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ds_snr",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_ds_errors_sc_qam",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ds_uncorrected_scqam",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_ds_errors_ofdm",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ds_uncorrected_ofdm",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_ofdm_errors_per_uur",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ofdm_errors_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_sc_qam_errors_per_uur",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_scqam_errors_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_t3_timeouts_per_uur",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_t3_timeouts_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_ofdm_errors_actueel_per_uur",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ofdm_errors_delta_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_sc_qam_errors_actueel_per_uur",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_scqam_errors_delta_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_t3_timeouts_actueel_per_uur",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_t3_timeouts_delta_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_upstream_kanalen",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_us_channels",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_upstream_power",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_us_power",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_upstream_t3_timeouts",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_us_t3",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_download_profiel",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_ds_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_upload_profiel",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_us_rate",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_api_status",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_api_status",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_laatste_succesvolle_update",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_last_successful_update",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_verbindingsonderbrekingen",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_connection_interruptions",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_mislukte_updates",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_failed_updates",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_laatste_modemherstart",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_last_modem_restart",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_lijnstabiliteit",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_line_stability",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "sensor.ziggo_modem_storingsclassificatie",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_issue_classification",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "button.ziggo_modem_sessie_vrijgeven",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_release_session",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "button.ziggo_modem_modem_herstarten",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_reboot",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "switch.ziggo_modem_integratie_pauzeren",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_pause_integration",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  },
+  {
+   "entity_id": "switch.ziggo_modem_uitgebreide_diagnostiek",
+   "unique_id": "01JTESTZIGGOMODEM0000000000_verbose_diagnostics",
+   "platform": "ziggo_modem",
+   "device_id": "modemtoestel",
+   "config_entry_id": "01JTESTZIGGOMODEM0000000000"
+  }
+ ],
+ "states": {
+  "binary_sensor.ziggo_modem_internettoegang": {
+   "entity_id": "binary_sensor.ziggo_modem_internettoegang",
+   "state": "on",
+   "attributes": {}
+  },
+  "binary_sensor.ziggo_modem_internet_storing": {
+   "entity_id": "binary_sensor.ziggo_modem_internet_storing",
+   "state": "off",
+   "attributes": {}
+  },
+  "binary_sensor.ziggo_modem_kabelprobleem": {
+   "entity_id": "binary_sensor.ziggo_modem_kabelprobleem",
+   "state": "off",
+   "attributes": {
+    "reason_codes": [],
+    "reasons": []
+   }
+  },
+  "binary_sensor.ziggo_modem_upstream_timeouts_aanwezig": {
+   "entity_id": "binary_sensor.ziggo_modem_upstream_timeouts_aanwezig",
+   "state": "off",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_modem_status": {
+   "entity_id": "sensor.ziggo_modem_modem_status",
+   "state": "operational",
+   "attributes": {
+    "docsis_version": "3.1"
+   }
+  },
+  "sensor.ziggo_modem_uptime": {
+   "entity_id": "sensor.ziggo_modem_uptime",
+   "state": "5d 21u 33m",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_signaalkwaliteit": {
+   "entity_id": "sensor.ziggo_modem_signaalkwaliteit",
+   "state": "Matig",
+   "attributes": {
+    "reden": "Downstream SNR verlaagd, (tekst van de integratie)",
+    "advies": "(tekst van de integratie)",
+    "opmerking": "(tekst van de integratie)",
+    "score": 60,
+    "uptime_hours": 141.55,
+    "downstream_power_avg": 0.5,
+    "downstream_snr_min": 34,
+    "upstream_power_avg": 44.3,
+    "downstream_locked": 32,
+    "downstream_total": 32,
+    "ofdm_uncorrected_errors_total": 408,
+    "ofdm_uncorrected_errors_per_hour": 3,
+    "scqam_uncorrected_errors_total": 269217,
+    "scqam_uncorrected_errors_per_hour": 1902,
+    "t3_timeouts_total": 0,
+    "t3_timeouts_per_hour": 0,
+    "signal_thresholds": {
+     "downstream_power_min": -10.0,
+     "downstream_power_max": 10.0,
+     "downstream_snr_min": 34.0,
+     "upstream_power_max": 52.0
+    }
+   }
+  },
+  "sensor.ziggo_modem_signaalkwaliteit_uitleg": {
+   "entity_id": "sensor.ziggo_modem_signaalkwaliteit_uitleg",
+   "state": "(tekst van de integratie)",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_signaalkwaliteit_advies": {
+   "entity_id": "sensor.ziggo_modem_signaalkwaliteit_advies",
+   "state": "(tekst van de integratie)",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_software_status": {
+   "entity_id": "sensor.ziggo_modem_software_status",
+   "state": "(tekst)",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_downstream_kanalen": {
+   "entity_id": "sensor.ziggo_modem_downstream_kanalen",
+   "state": "32",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_downstream_gelocked": {
+   "entity_id": "sensor.ziggo_modem_downstream_gelocked",
+   "state": "32",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_downstream_power": {
+   "entity_id": "sensor.ziggo_modem_downstream_power",
+   "state": "0.5",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_downstream_snr": {
+   "entity_id": "sensor.ziggo_modem_downstream_snr",
+   "state": "34",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_ds_errors_sc_qam": {
+   "entity_id": "sensor.ziggo_modem_ds_errors_sc_qam",
+   "state": "269217",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_ds_errors_ofdm": {
+   "entity_id": "sensor.ziggo_modem_ds_errors_ofdm",
+   "state": "408",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_ofdm_errors_per_uur": {
+   "entity_id": "sensor.ziggo_modem_ofdm_errors_per_uur",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_sc_qam_errors_per_uur": {
+   "entity_id": "sensor.ziggo_modem_sc_qam_errors_per_uur",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_t3_timeouts_per_uur": {
+   "entity_id": "sensor.ziggo_modem_t3_timeouts_per_uur",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_ofdm_errors_actueel_per_uur": {
+   "entity_id": "sensor.ziggo_modem_ofdm_errors_actueel_per_uur",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_sc_qam_errors_actueel_per_uur": {
+   "entity_id": "sensor.ziggo_modem_sc_qam_errors_actueel_per_uur",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_t3_timeouts_actueel_per_uur": {
+   "entity_id": "sensor.ziggo_modem_t3_timeouts_actueel_per_uur",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_upstream_kanalen": {
+   "entity_id": "sensor.ziggo_modem_upstream_kanalen",
+   "state": "6",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_upstream_power": {
+   "entity_id": "sensor.ziggo_modem_upstream_power",
+   "state": "44.3",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_upstream_t3_timeouts": {
+   "entity_id": "sensor.ziggo_modem_upstream_t3_timeouts",
+   "state": "0",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_download_profiel": {
+   "entity_id": "sensor.ziggo_modem_download_profiel",
+   "state": "1070",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_upload_profiel": {
+   "entity_id": "sensor.ziggo_modem_upload_profiel",
+   "state": "107",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_api_status": {
+   "entity_id": "sensor.ziggo_modem_api_status",
+   "state": "OK",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_laatste_succesvolle_update": {
+   "entity_id": "sensor.ziggo_modem_laatste_succesvolle_update",
+   "state": "2026-12-06T12:39:00+00:00",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_verbindingsonderbrekingen": {
+   "entity_id": "sensor.ziggo_modem_verbindingsonderbrekingen",
+   "state": "0",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_mislukte_updates": {
+   "entity_id": "sensor.ziggo_modem_mislukte_updates",
+   "state": "0",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_laatste_modemherstart": {
+   "entity_id": "sensor.ziggo_modem_laatste_modemherstart",
+   "state": "2026-11-30T15:06:00+00:00",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_lijnstabiliteit": {
+   "entity_id": "sensor.ziggo_modem_lijnstabiliteit",
+   "state": "Licht wisselend",
+   "attributes": {}
+  },
+  "sensor.ziggo_modem_storingsclassificatie": {
+   "entity_id": "sensor.ziggo_modem_storingsclassificatie",
+   "state": "Mogelijk coaxprobleem",
+   "attributes": {}
+  },
+  "button.ziggo_modem_sessie_vrijgeven": {
+   "entity_id": "button.ziggo_modem_sessie_vrijgeven",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "button.ziggo_modem_modem_herstarten": {
+   "entity_id": "button.ziggo_modem_modem_herstarten",
+   "state": "unknown",
+   "attributes": {}
+  },
+  "switch.ziggo_modem_integratie_pauzeren": {
+   "entity_id": "switch.ziggo_modem_integratie_pauzeren",
+   "state": "off",
+   "attributes": {}
+  },
+  "switch.ziggo_modem_uitgebreide_diagnostiek": {
+   "entity_id": "switch.ziggo_modem_uitgebreide_diagnostiek",
+   "state": "off",
+   "attributes": {}
+  }
+ }
+}
