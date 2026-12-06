@@ -145,3 +145,14 @@ describe("de stand", () => {
     assert.equal(s.link.waarde, "1,000 Mbit/s");
   });
 });
+
+describe("de foto", () => {
+  it("de UDM Pro uit de dump krijgt zijn foto", () => {
+    assert.equal(R.routerAfbeelding(NETWORK), "/domotiapp_lovelace/afbeeldingen/routers/unifi-dream-machine-pro.webp");
+  });
+  it("een ander model niet, ook een UDM Pro Max niet", () => {
+    assert.equal(R.routerAfbeelding({ manufacturer: "Ubiquiti Networks", model: "UDMPROMAX", model_id: "UDM-PRO-MAX" }), "");
+    assert.equal(R.routerAfbeelding({ manufacturer: "Ubiquiti Networks", model: "UCG-Ultra" }), "");
+    assert.equal(R.routerAfbeelding(null), "");
+  });
+});

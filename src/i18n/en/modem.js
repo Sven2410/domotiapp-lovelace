@@ -97,7 +97,6 @@ export const MODEM = {
   "Router": "Router",
   "Modem tonen": "Show modem",
   "Uit: alleen de router, bijvoorbeeld voor een tweede kaart.": "Off: only the router, for example for a second card.",
-  "online sinds {duur}": "online for {duur}",
   "Staat uit in Home Assistant: {lijst}. Zet ze aan bij het apparaat {naam}.":
     "Disabled in Home Assistant: {lijst}. Enable them on the device {naam}.",
   "Kies de WAN-poort in de editor, dan staan verkeer en poortsnelheid erbij.":

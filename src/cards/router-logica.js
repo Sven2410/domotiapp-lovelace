@@ -24,6 +24,7 @@
 
 import { locale, nt, t } from "../taal.js";
 import { duurTekst, getal } from "./modem-logica.js";
+import { productAfbeelding } from "./productfoto.js";
 
 /** Het domein van de integratie, zoals in het register. */
 export const ROUTER_PLATFORM = "unifi";
@@ -36,6 +37,24 @@ export const WAN_POORT = {
   "UDM-PRO": 9,
   UDMPRO: 9,
 };
+
+/**
+ * De productfoto per model (zie de kop van `productfoto.js`), alleen op een code uit een echte
+ * dump. De foto van de UDM Pro kwam van de eigenaar, met zijn ja op het fotorecht (6 december 2026).
+ * Een foto van een UDM Pro Max is er ook, maar staat er niet in: van dat model is geen code gezien.
+ */
+export const ROUTERS = {
+  ubiquiti: {
+    label: "Ubiquiti",
+    fabrikant: "ubiquiti",
+    modellen: {
+      udm_pro: { label: "Dream Machine Pro", pad: "routers/unifi-dream-machine-pro.webp", codes: ["UDM-PRO", "UDMPRO"] },
+    },
+  },
+};
+
+/** De foto bij de router, of "". Alleen Automatisch: een router heeft geen eigen afbeelding op de kaart. */
+export const routerAfbeelding = (apparaat) => productAfbeelding({ merk: "auto" }, apparaat, ROUTERS);
 
 /** De standaard-WAN-poort bij een apparaat uit `hass.devices`, of null. */
 export function standaardWanPoort(apparaat) {
