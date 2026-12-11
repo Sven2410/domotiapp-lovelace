@@ -108,6 +108,10 @@
           "description": "The names as shown on the info screen, or their id. Empty is everyone."
         }
       }
+    },
+    "cast_herstel": {
+      "name": "Repair Cast",
+      "description": "Make the Cast integration forget its connection to the Home Assistant app on this device, so the next 'Show Lovelace view' starts fresh. For a Nest Hub where the dashboard was swiped away and cast.show_lovelace_view then fails with UnsupportedNamespace."
     }
   }
 }

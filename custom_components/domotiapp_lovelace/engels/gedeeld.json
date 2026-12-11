@@ -1,4 +1,6 @@
 {
   "De integratie is niet geladen": "The integration is not loaded",
-  "Voor deze camera is geen regel": "There is no rule for this camera"
+  "Voor deze camera is geen regel": "There is no rule for this camera",
+  "{entiteit} is geen Cast-apparaat": "{entiteit} is not a Cast device",
+  "Deze versie van de Cast-integratie kent dit niet; niets gedaan bij {entiteit}": "This version of the Cast integration does not support this; nothing done for {entiteit}"
 }
