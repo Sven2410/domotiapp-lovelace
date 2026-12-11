@@ -88,3 +88,31 @@ describe("diep zoeken", () => {
     assert.equal(P.zoekDiep(wortel, "touch-controls", 3).length, 0, "het plafond houdt op");
   });
 });
+
+describe("de kanalen (0.153.1)", () => {
+  const d = { soort: "touchend", nr: 2, doel: "x".repeat(700) };
+
+  it("eerst het eigen commando, dat iedere gebruiker mag; lange tekst wordt ingekort", () => {
+    const b = P.bericht("eigen", d);
+    assert.equal(b.type, "domotiapp_lovelace/tikproef");
+    assert.equal(b.gegevens.doel.length, 600);
+    assert.equal(b.gegevens.nr, 2);
+  });
+
+  it("dan fire_event, dan system_log.write met de gegevens als JSON", () => {
+    assert.deepEqual(P.bericht("fire_event", d), { type: "fire_event", event_type: "domotiapp_proef", event_data: d });
+    const b = P.bericht("system_log", { soort: "click", nr: 1 });
+    assert.equal(b.type, "call_service");
+    assert.equal(`${b.domain}.${b.service}`, "system_log.write");
+    assert.deepEqual(b.service_data, { message: 'domotiapp_proef {"soort":"click","nr":1}', logger: "domotiapp.tikproef", level: "warning" });
+  });
+
+  it("de volgorde, en waar hij begint", () => {
+    assert.equal(P.volgendKanaal("eigen"), "fire_event");
+    assert.equal(P.volgendKanaal("fire_event"), "system_log");
+    assert.equal(P.volgendKanaal("system_log"), null);
+    assert.equal(P.beginKanaal(undefined), "eigen");
+    assert.equal(P.beginKanaal("system_log"), "system_log");
+    assert.equal(P.beginKanaal("onzin"), "eigen");
+  });
+});

@@ -8,16 +8,18 @@
  * ```yaml
  * type: custom:domotiapp-tikproef-card
  * verberg_touch_controls: false   # true: zet elk element <touch-controls> op display: none
+ * kanaal: eigen                   # of fire_event, of system_log: waar hij begint (zie KANALEN in tikproef-logica.js)
  * ```
  *
- * Elke gebeurtenis gaat als event `domotiapp_proef` naar Home Assistant (`fire_event`, daar zijn beheerdersrechten voor
- * nodig). Weigert Home Assistant dat, dan staat het op de kaart. De laatste regels staan ook op de kaart zelf.
+ * Elke gebeurtenis gaat als event `domotiapp_proef` naar Home Assistant, sinds 0.153.1 via een eigen commando dat iedere
+ * gebruiker mag (de gebruiker van Cast is geen beheerder). Weigert een kanaal, dan probeert hij het volgende; weigeren ze
+ * allemaal, dan staat dat op de kaart. Het kanaal dat werkt staat bovenaan, de laatste regels eronder.
  */
 
 import { DacCard } from "../base.js";
 import { meldAan } from "../registratie.js";
 import { t } from "../taal.js";
-import { AANRAKING, AANWIJZER, EVENT_TYPE, Gebaren, MUIS, OVERIG, PAGINA, gegevens, regel, zoekDiep } from "./tikproef-logica.js";
+import { AANRAKING, AANWIJZER, Gebaren, MUIS, OVERIG, PAGINA, beginKanaal, bericht, gegevens, regel, volgendKanaal, zoekDiep } from "./tikproef-logica.js";
 
 const CARD_TYPE = "domotiapp-tikproef-card";
 const REGELS = 6;
@@ -170,14 +172,31 @@ class DomotiappTikproefCard extends DacCard {
       (this.wacht_ ??= []).push(d);
       return;
     }
+    this.verstuur_(verbinding, d, this.kanaal_ ?? beginKanaal(this.config.kanaal));
+  }
+
+  /** Over `kanaal`; weigert dat, dan over het volgende, met hetzelfde event. */
+  verstuur_(verbinding, d, kanaal) {
     verbinding
-      .sendMessagePromise({ type: "fire_event", event_type: EVENT_TYPE, event_data: d })
+      .sendMessagePromise(bericht(kanaal, d))
       .then(() => {
+        this.kanaal_ = kanaal;
         this.verstuurd_ += 1;
+        this.text(".fout", "");
         this.paintStand_();
       })
       .catch((fout) => {
-        this.text(".fout", t("Home Assistant weigert het event: {fout}", { fout: fout?.code ?? fout?.message ?? String(fout) }));
+        const code = fout?.code ?? fout?.message ?? String(fout);
+        (this.fouten_ ??= {})[kanaal] = code;
+        const volgende = volgendKanaal(kanaal);
+        if (volgende) {
+          // Alleen verder schuiven als dit nog het kanaal van nu was: er kunnen er een paar tegelijk onderweg zijn.
+          if ((this.kanaal_ ?? beginKanaal(this.config.kanaal)) === kanaal) this.kanaal_ = volgende;
+          this.verstuur_(verbinding, d, volgende);
+          return;
+        }
+        const alles = Object.entries(this.fouten_).map(([k, v]) => `${k}: ${v}`).join(", ");
+        this.text(".fout", t("Home Assistant weigert het event: {fout}", { fout: alles }));
       });
   }
 
@@ -204,6 +223,7 @@ class DomotiappTikproefCard extends DacCard {
 
   paintStand_() {
     const delen = [t("{n} verstuurd", { n: this.verstuurd_ ?? 0 }), `touch-controls: ${this.gezien_ ?? 0}`];
+    if (this.kanaal_ && this.verstuurd_) delen.unshift(`via ${this.kanaal_}`);
     if (this.config?.verberg_touch_controls) delen.push(t("{n} verborgen", { n: this.aantalVerborgen_ ?? 0 }));
     this.text(".stand", delen.join(" · "));
   }

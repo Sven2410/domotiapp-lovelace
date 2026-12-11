@@ -154,3 +154,36 @@ export function zoekDiep(wortel, tag, plafond = 20000) {
   }
   return gevonden;
 }
+
+/**
+ * De kanalen naar Home Assistant, op volgorde (sinds 0.153.1).
+ *
+ * - `eigen`: het commando van deze integratie, dat iedere ingelogde gebruiker mag (`tikproef.py`). Op de Nest Hub is de
+ *   gebruiker van Cast geen beheerder, en daar gaf `fire_event` "Unauthorized".
+ * - `fire_event`: voor een integratie van vóór 0.153.1 (`unknown_command`); alleen voor een beheerder.
+ * - `system_log`: de dienst `system_log.write`, die ook een gewone gebruiker mag. Dan staat het als waarschuwing van
+ *   `domotiapp.tikproef` in het systeemlog, met de gegevens als JSON achter de naam van het event.
+ */
+export const KANALEN = ["eigen", "fire_event", "system_log"];
+
+/** Het bericht voor de websocket over `kanaal`. */
+export function bericht(kanaal, d) {
+  if (kanaal === "eigen") {
+    const plat = {};
+    for (const [k, v] of Object.entries(d)) plat[k] = typeof v === "string" ? v.slice(0, 600) : v;
+    return { type: "domotiapp_lovelace/tikproef", gegevens: plat };
+  }
+  if (kanaal === "fire_event") return { type: "fire_event", event_type: EVENT_TYPE, event_data: d };
+  return {
+    type: "call_service",
+    domain: "system_log",
+    service: "write",
+    service_data: { message: `${EVENT_TYPE} ${JSON.stringify(d)}`, logger: "domotiapp.tikproef", level: "warning" },
+  };
+}
+
+/** Het kanaal na `kanaal`, of null als er geen meer is. */
+export const volgendKanaal = (kanaal) => KANALEN[KANALEN.indexOf(kanaal) + 1] ?? null;
+
+/** Waar de kaart begint: `kanaal` uit de config als hij bestaat, anders het eerste. */
+export const beginKanaal = (kanaal) => (KANALEN.includes(kanaal) ? kanaal : KANALEN[0]);
