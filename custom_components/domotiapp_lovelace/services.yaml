@@ -11,3 +11,9 @@ infoscherm_aanwezigheid:
       selector:
         text:
           multiple: true
+
+cast_herstel:
+  target:
+    entity:
+      integration: cast
+      domain: media_player

@@ -108,6 +108,10 @@
           "description": "De namen zoals op het infoscherm, of hun id. Leeg is iedereen."
         }
       }
+    },
+    "cast_herstel": {
+      "name": "Cast herstellen",
+      "description": "Laat de Cast-integratie haar verbinding met de Home Assistant-app op dit apparaat vergeten, zodat de volgende 'Lovelace-view tonen' vers begint. Voor een Nest Hub waar het dashboard is weggeveegd en cast.show_lovelace_view daarna faalt met UnsupportedNamespace."
     }
   }
 }
