@@ -116,6 +116,7 @@ opnieuw. Zo kan een automatisering het dashboard na wegvegen terugzetten zonder 
  M custom_components/domotiapp_lovelace/strings.json
  M custom_components/domotiapp_lovelace/translations/en.json
  M custom_components/domotiapp_lovelace/translations/nl.json
+ M requirements-test.txt
 ?? custom_components/domotiapp_lovelace/cast_herstel.py
 ?? docs/cast-herstel/
 ?? tests/test_cast_herstel.py

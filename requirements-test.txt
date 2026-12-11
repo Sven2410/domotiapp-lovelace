@@ -28,3 +28,8 @@ ical==14.0.1
 caldav==2.1.0
 icalendar==6.3.1
 vobject==0.9.9
+
+# Sinds 0.155.0 laat `cast_herstel.py` de Cast-integratie haar controller vergeten. De tests gebruiken de echte
+# `HomeAssistantController` en lezen de bron van `cast/media_player.py`, die pychromecast importeert. Versie gelijk aan de
+# manifest van `cast` in HA 2026.8.
+PyChromecast==14.0.10
