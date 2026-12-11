@@ -26,7 +26,7 @@ from .const import DOMAIN
 
 EVENT_TYPE = "domotiapp_proef"
 EVENT_CAST = "domotiapp_cast"
-CAST_STANDEN = ("zichtbaar", "verborgen", "weg")
+CAST_STANDEN = ("zichtbaar", "verborgen", "weg", "gestopt")
 DATA_WS = "tikproef_ws"
 DATA_TEL = "tikproef_tel"
 MAX_SLEUTELS = 40

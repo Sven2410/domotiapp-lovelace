@@ -36,3 +36,19 @@ describe("de stand van de pagina", () => {
     assert.deepEqual(server, C.STANDEN);
   });
 });
+
+describe("de app stoppen na wegvegen (0.156.0)", () => {
+  const t0 = 1_000_000;
+  it("eerst zichtbaar, dan tien seconden verborgen: stoppen", () => {
+    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: t0, nu: t0 + C.STOP_NA_MS, zichtbaarheid: "hidden" }), true);
+    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: t0, nu: t0 + C.STOP_NA_MS - 1, zichtbaarheid: "hidden" }), false);
+  });
+  it("verborgen begonnen: nooit, anders zet de automatisering hem terug en stopt hij weer", () => {
+    assert.equal(C.moetStoppen({ wasZichtbaar: false, verborgenSinds: t0, nu: t0 + 10 * C.STOP_NA_MS, zichtbaarheid: "hidden" }), false);
+  });
+  it("weer zichtbaar: niet", () => {
+    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: null, nu: t0, zichtbaarheid: "visible" }), false);
+    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: t0, nu: t0 + C.STOP_NA_MS, zichtbaarheid: "visible" }), false);
+  });
+  it("gestopt is ook een stand", () => assert.ok(C.STANDEN.includes("gestopt")));
+});
