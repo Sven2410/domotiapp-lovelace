@@ -9,7 +9,7 @@ from __future__ import annotations
 from homeassistant.core import HomeAssistant
 
 from custom_components.domotiapp_lovelace.const import DOMAIN
-from custom_components.domotiapp_lovelace.tikproef import EVENT_TYPE, MAX_PER_SEC, MAX_TEKST
+from custom_components.domotiapp_lovelace.tikproef import EVENT_CAST, EVENT_TYPE, MAX_PER_SEC, MAX_TEKST
 
 from .conftest import zet_integratie_op
 
@@ -64,3 +64,20 @@ async def test_een_plafond_per_seconde(hass: HomeAssistant, hass_ws_client) -> N
     await hass.async_block_till_done()
     assert uitslagen.count(True) == MAX_PER_SEC
     assert len(gezien) == MAX_PER_SEC
+
+
+async def test_cast_meldt_verborgen_voor_een_gewone_gebruiker(
+    hass: HomeAssistant, hass_ws_client, hass_read_only_access_token: str, hass_read_only_user
+) -> None:
+    """NIEUW GEDRAG (0.154.0): de pagina in een ontvanger van Cast meldt dat hij weg is, als event domotiapp_cast."""
+    await zet_integratie_op(hass)
+    gezien = []
+    hass.bus.async_listen(EVENT_CAST, gezien.append)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/cast", "stand": "verborgen", "pad": "/dashboard-slaapkamer/slaapkamer"})
+    assert (await client.receive_json())["success"] is True
+    await client.send_json_auto_id({"type": f"{DOMAIN}/cast", "stand": "kapot"})
+    assert (await client.receive_json())["error"]["code"] == "invalid_format"
+    await hass.async_block_till_done()
+    assert [e.data for e in gezien] == [{"stand": "verborgen", "pad": "/dashboard-slaapkamer/slaapkamer"}]
+    assert gezien[0].context.user_id == hass_read_only_user.id

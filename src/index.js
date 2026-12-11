@@ -30,6 +30,9 @@
 
 export const VERSION = __CARD_VERSION__;
 
+// Op een Nest Hub met Home Assistant Cast: de laag van de ontvanger weg, zodat een tik bij de kaarten komt (cast.js).
+import "./cast.js";
+
 import "./cards/header-card.js";
 import "./cards/separator-card.js";
 import "./cards/terug-card.js";
