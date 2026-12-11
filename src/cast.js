@@ -14,6 +14,9 @@
  * - sinds 0.156.0 stopt de bundel na wegvegen de app van Cast zelf (eerst `stand: gestopt`): op de Hub leefde de app anders
  *   verborgen door, en kwam een nieuwe show niet naar voren. Na 10 s verborgen, en sinds 0.157.0 meteen bij `freeze` (dan
  *   loopt de timer nooit af), en alleen als de pagina eerst 5 s zichtbaar was. Zie `bijVerbergen` in cast-logica.js;
+ * - sinds 0.158.0 meldt de pagina een tel nadat een scherm van ons dichtging (het zoekscherm van de mediakaart) hoe het
+ *   scrollen erbij staat, als `domotiapp_proef` met `soort: na_sluiten`. Op de Hub kon de eigenaar daarna niet meer scrollen,
+ *   en in de testinstance was dat niet na te spelen;
  * - sinds 0.157.0 meldt de pagina bij het laden `stand: start`, met of hij zichtbaar begint en of de Hub hem eerder
  *   weggooide (`document.wasDiscarded`).
  *
@@ -21,7 +24,7 @@
  */
 
 import { LAAG, STOP_NA_MS, bijVerbergen, isCastOntvanger, magStoppen, standBij } from "./cast-logica.js";
-import { zoekDiep } from "./cards/tikproef-logica.js";
+import { bericht, zoekDiep } from "./cards/tikproef-logica.js";
 
 const ZOEK_MS = 2000;
 
@@ -104,6 +107,41 @@ function meldStart(poging = 0) {
   stuur("start", { zichtbaarheid: document.visibilityState, weggegooid: document.wasDiscarded === true });
 }
 
+/** Hoe het scrollen erbij staat: de stijl van de body, de slot, waar de pagina staat en de focus. Klein en plat. */
+function scrollStand(scherm) {
+  const se = document.scrollingElement ?? document.documentElement;
+  const vv = window.visualViewport;
+  let focus = document.activeElement;
+  const pad = [];
+  while (focus && pad.length < 5) {
+    pad.push(focus.localName);
+    focus = focus.shadowRoot?.activeElement ?? null;
+  }
+  return {
+    soort: "na_sluiten",
+    scherm,
+    tijd: new Date().toISOString(),
+    zichtbaar: document.visibilityState,
+    body_stijl: (document.body?.getAttribute("style") ?? "").slice(0, 200),
+    slot: Boolean(document.body?.dataset?.dacScrollSlot),
+    scroll_y: Math.round(window.scrollY),
+    scroll_hoogte: se?.scrollHeight ?? null,
+    venster_hoogte: window.innerHeight,
+    vv_hoogte: vv ? Math.round(vv.height) : null,
+    vv_boven: vv ? Math.round(vv.offsetTop) : null,
+    focus: pad.join(" > "),
+    body_overflow: getComputedStyle(document.body).overflowY,
+    html_overflow: getComputedStyle(document.documentElement).overflowY,
+  };
+}
+
+function meldNaSluiten(e) {
+  const scherm = String(e.detail?.scherm ?? "");
+  setTimeout(() => {
+    hassNu()?.connection?.sendMessagePromise(bericht("eigen", scrollStand(scherm))).catch(() => {});
+  }, 1000);
+}
+
 function start() {
   castStand.actief = true;
   if (document.visibilityState === "visible") zichtbaarSinds = Date.now();
@@ -118,6 +156,7 @@ function start() {
   document.addEventListener("visibilitychange", meld, true);
   window.addEventListener("pagehide", meld, true);
   document.addEventListener("freeze", meld, true);
+  window.addEventListener("domotiapp-scherm-dicht", meldNaSluiten);
   meldStart();
 }
 
