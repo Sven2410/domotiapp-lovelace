@@ -22,19 +22,39 @@ export const LAAG = "touch-controls";
 export const STANDEN = ["zichtbaar", "verborgen", "weg", "gestopt", "start"];
 
 /**
- * Hoe lang de pagina zichtbaar moet zijn geweest voordat verbergen de app stopt (sinds 0.157.0).
+ * Na hoeveel milliseconden aan een stuk verborgen de bundel de app van Cast zelf stopt (sinds 0.156.0).
  *
- * 0.156.0 stopte na 10 seconden verborgen, met een timer. Op de Nest Hub liep die nooit af (12 december 2026, 00:15): de
- * Hub bevriest of smoort de timers van een verborgen pagina. Daarom stopt de bundel nu METEEN, in de handler van
- * `visibilitychange` of `freeze`, waar de code nog draait. Een pagina die verborgen begint of net zichtbaar werd, stopt
- * niet: anders zet een automatisering hem terug, begint hij verborgen, en stopt hij weer, zonder eind.
+ * Op de Nest Hub leeft de app na wegvegen anders verborgen door, en een `cast.show_lovelace_view` toont het dashboard dan in
+ * die verborgen pagina. Gemeten op 12 december 2026, 00:22 en 00:25: verborgen, tien seconden later `gestopt`, en de
+ * automatisering zette het dashboard zichtbaar terug. Tien seconden laat een korte onderbreking ("Hey Google") met rust.
+ */
+export const STOP_NA_MS = 10000;
+
+/**
+ * Hoe lang de pagina zichtbaar moet zijn geweest voordat verbergen tot stoppen leidt (sinds 0.157.0).
+ *
+ * Een pagina die verborgen begint of net zichtbaar werd, stopt niet: anders zet een automatisering hem terug, begint hij
+ * verborgen, en stopt hij weer, zonder eind.
  */
 export const ZICHTBAAR_MIN_MS = 5000;
 
-/** Moet de app nu stoppen? Alleen als de pagina verborgen is en daarvoor minstens `ZICHTBAAR_MIN_MS` zichtbaar was. */
-export function moetStoppen({ zichtbaarSinds, nu, zichtbaarheid }) {
-  if (zichtbaarheid !== "hidden" || zichtbaarSinds == null) return false;
-  return nu - zichtbaarSinds >= ZICHTBAAR_MIN_MS;
+/** Mag verbergen nu tot stoppen leiden? Alleen als de pagina daarvoor minstens `ZICHTBAAR_MIN_MS` zichtbaar was. */
+export const magStoppen = ({ zichtbaarSinds, nu }) => zichtbaarSinds != null && nu - zichtbaarSinds >= ZICHTBAAR_MIN_MS;
+
+/**
+ * Wat te doen bij verbergen en bevriezen (sinds 0.157.0).
+ *
+ * - `timer`: na `STOP_NA_MS` stoppen als de pagina dan nog verborgen is (zoals 0.156.0);
+ * - `meteen`: bij `freeze`, als verbergen mocht stoppen. Bevriest de Hub de pagina voordat de timer afloopt, dan loopt hij
+ *   nooit af. Gezien op 12 december om 00:15, bij een pagina die vlak na een herstart van Home Assistant begon: na 80
+ *   seconden nog geen `gestopt`. `freeze` komt nog vóór het bevriezen, en dan draait de code nog;
+ * - `niets`.
+ */
+export function bijVerbergen({ soort, mag }) {
+  if (!mag) return "niets";
+  if (soort === "freeze") return "meteen";
+  if (soort === "visibilitychange") return "timer";
+  return "niets";
 }
 
 /** De stand bij een event van de pagina, of null als het er niet een is. */

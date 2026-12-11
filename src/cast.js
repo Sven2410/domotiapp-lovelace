@@ -12,15 +12,15 @@
  *   `domotiapp_cast` naar Home Assistant, via het commando `domotiapp_lovelace/cast` dat iedere gebruiker mag (de gebruiker
  *   van Cast is geen beheerder). Zo kan een automatisering het dashboard terugzetten;
  * - sinds 0.156.0 stopt de bundel na wegvegen de app van Cast zelf (eerst `stand: gestopt`): op de Hub leefde de app anders
- *   verborgen door, en kwam een nieuwe show niet naar voren. Sinds 0.157.0 METEEN bij `visibilitychange` of `freeze`, als
- *   de pagina minstens 5 s zichtbaar was; de timer van 0.156.0 liep op de Hub nooit af. Zie `moetStoppen` in cast-logica.js;
+ *   verborgen door, en kwam een nieuwe show niet naar voren. Na 10 s verborgen, en sinds 0.157.0 meteen bij `freeze` (dan
+ *   loopt de timer nooit af), en alleen als de pagina eerst 5 s zichtbaar was. Zie `bijVerbergen` in cast-logica.js;
  * - sinds 0.157.0 meldt de pagina bij het laden `stand: start`, met of hij zichtbaar begint en of de Hub hem eerder
  *   weggooide (`document.wasDiscarded`).
  *
  * Op elk ander scherm doet dit bestand niets.
  */
 
-import { LAAG, isCastOntvanger, moetStoppen, standBij } from "./cast-logica.js";
+import { LAAG, STOP_NA_MS, bijVerbergen, isCastOntvanger, magStoppen, standBij } from "./cast-logica.js";
 import { zoekDiep } from "./cards/tikproef-logica.js";
 
 const ZOEK_MS = 2000;
@@ -52,6 +52,8 @@ function stuur(stand, extra = {}) {
 }
 
 let zichtbaarSinds = null;
+let mag = false;
+let stopTimer = null;
 let gestopt = false;
 
 /** De app van Cast stoppen: de ontvanger van Home Assistant draait op het framework van Cast; anders het venster dicht. */
@@ -61,9 +63,8 @@ function stopApp() {
   else window.close();
 }
 
-/** Verborgen of bevroren: meteen stoppen, nog in de handler. Geen timer: die liep op de Hub nooit af. */
-function misschienStoppen() {
-  if (gestopt || !moetStoppen({ zichtbaarSinds, nu: Date.now(), zichtbaarheid: document.visibilityState === "visible" ? "visible" : "hidden" })) return;
+function stop() {
+  if (gestopt || document.visibilityState === "visible") return;
   gestopt = true;
   castStand.gestopt = true;
   // Eerst het bericht op de websocket (dat staat in de wachtrij zodra send terugkomt), dan stoppen.
@@ -73,13 +74,25 @@ function misschienStoppen() {
 
 function meld(e) {
   if (e.type === "visibilitychange") {
-    if (document.visibilityState === "visible") zichtbaarSinds ??= Date.now();
-    else misschienStoppen();
+    if (document.visibilityState === "visible") {
+      zichtbaarSinds ??= Date.now();
+      mag = false;
+      clearTimeout(stopTimer);
+    } else {
+      mag = magStoppen({ zichtbaarSinds, nu: Date.now() });
+      zichtbaarSinds = null;
+    }
   }
-  if (e.type === "freeze") misschienStoppen();
+  const doe = document.visibilityState === "visible" ? "niets" : bijVerbergen({ soort: e.type, mag });
+  if (doe === "timer") {
+    clearTimeout(stopTimer);
+    stopTimer = setTimeout(stop, STOP_NA_MS);
+  } else if (doe === "meteen") {
+    clearTimeout(stopTimer);
+    stop();
+  }
   const stand = standBij(e.type, document.visibilityState);
   if (stand) stuur(stand);
-  if (document.visibilityState !== "visible") zichtbaarSinds = null;
 }
 
 /** Bij het laden: hoe de pagina begint. De verbinding is er dan nog niet altijd; even opnieuw proberen. */
