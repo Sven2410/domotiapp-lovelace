@@ -74,6 +74,19 @@ Schermafdrukken hiernaast:
 - `hub-tik-door-de-laag.png`: het venster van de lamp is open;
 - `zonder-cast-laag-blijft.png`: er gebeurde niets.
 
+### Op de echte Nest Hub
+
+De beheersessie mat het daarna bij de eigenaar thuis. Ze gebruikte de tikproef (0.153.1) met `verberg_touch_controls: true`:
+dezelfde manier van verbergen, maar dan in de kaart.
+
+- De laag werd gevonden en verborgen (`touch_controls_verborgen`, aantal 1).
+- Het doel van elke tik was daarna een kaart en nooit meer `touch-controls`. Het ging om de schuif en de knop van een
+  lampkaart, het hoesje en de knoppen van de mediakaart.
+- Een tik op de knop van een lamp schakelde die lamp echt uit en weer aan, met de gebruiker van Cast in het logboek.
+- Bij het wegvegen door de eigenaar kwam er een echte `visibilitychange` (hidden). Home Assistant zag de Hub daarna nog op
+  "playing" staan. Het event is dus het enige teken dat het dashboard weg is.
+- Wegvegen werkt nog met de laag verborgen. Of "Hey Google" nog werkt, vraagt de beheersessie na.
+
 ## Samenvatting
 
 0.154.0 maakt een dashboard van DomotiApp op een Nest Hub met Home Assistant Cast bedienbaar. De bundel verbergt de laag
@@ -83,10 +96,9 @@ terugzetten. Op elk ander scherm verandert er niets.
 
 ## Wat niet lukte
 
-- **Op de echte Hub** is het verbergen nog niet getikt. De beheersessie meet het met de tikproef
-  (`verberg_touch_controls: true`), en deze versie gaat pas uit als dat werkt.
-- **Wat de laag op de Hub nog meer doet**, bijvoorbeeld een gebaar om Cast te sluiten of mediaknoppen, is niet bekend. Met de
-  laag weg werkt dat misschien niet meer. Wegvegen door de eigenaar zelf is nog niet gemeten.
+- **Op de echte Hub** is het verbergen gemeten met de tikproef, niet met deze versie zelf. Het verbergen is hetzelfde, maar
+  dan in de bundel. De beheersessie kijkt het na de installatie na.
+- **Wat de laag op de Hub nog meer doet** is niet helemaal bekend. Wegvegen werkt nog; "Hey Google" is nog niet nagevraagd.
 - **Verborgen en weg** zijn headless niet echt op te wekken. Er is gemeten met een nagemaakt event; de luisteraar kijkt niet
   naar `isTrusted`. Op de Hub kwamen ze bij het sluiten van de sessie echt.
 
