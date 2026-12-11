@@ -32,8 +32,9 @@ import { AGENDA } from "./en/agenda.js";
 import { BOT } from "./en/bot.js";
 import { MODEM } from "./en/modem.js";
 import { TIKPROEF } from "./en/tikproef.js";
+import { SCREENSAVER } from "./en/screensaver.js";
 
 /** De delen apart, voor de toets die kijkt of een zin overal hetzelfde vertaald is. */
-export const DELEN = { ALGEMEEN, COACH, BATTERIJ, PROGRAMMA, ENTITEITEN, SCENE, KLIMAAT, MEDIA, INDELING, MELDINGEN, GEDEELD, CAMERA, APPARATEN, APPARATUUR, WEKKER, INFOSCHERM, BEHEER, AUTOMATISERING, WEERSTATION, OVERZICHT, NIEUWS, AGENDA, BOT, BRANDSTOF, MODEM, TIKPROEF };
+export const DELEN = { ALGEMEEN, COACH, BATTERIJ, PROGRAMMA, ENTITEITEN, SCENE, KLIMAAT, MEDIA, INDELING, MELDINGEN, GEDEELD, CAMERA, APPARATEN, APPARATUUR, WEKKER, INFOSCHERM, BEHEER, AUTOMATISERING, WEERSTATION, OVERZICHT, NIEUWS, AGENDA, BOT, BRANDSTOF, MODEM, TIKPROEF, SCREENSAVER };
 
 export const EN = Object.assign({}, ...Object.values(DELEN));
