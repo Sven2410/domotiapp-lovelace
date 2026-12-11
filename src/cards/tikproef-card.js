@@ -17,6 +17,7 @@
  */
 
 import { DacCard } from "../base.js";
+import { castStand } from "../cast.js";
 import { meldAan } from "../registratie.js";
 import { t } from "../taal.js";
 import { AANRAKING, AANWIJZER, Gebaren, MUIS, OVERIG, PAGINA, beginKanaal, bericht, gegevens, regel, volgendKanaal, zoekDiep } from "./tikproef-logica.js";
@@ -125,6 +126,9 @@ class DomotiappTikproefCard extends DacCard {
         cast: typeof window.cast === "object" && window.cast !== null,
         touch_controls: this.gezien_ ?? 0,
         verberg_touch_controls: this.config.verberg_touch_controls === true,
+        // Sinds 0.154.0 verbergt de bundel zelf de laag in een ontvanger van Cast (cast.js).
+        bundel_verbergt: castStand.actief,
+        bundel_verborgen: castStand.verborgen,
         ua: navigator.userAgent,
       });
     }
