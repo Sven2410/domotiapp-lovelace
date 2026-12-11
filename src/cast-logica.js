@@ -19,25 +19,22 @@ export const isCastOntvanger = (ua) => /\bCrKey\//.test(String(ua ?? ""));
 export const LAAG = "touch-controls";
 
 /** Wat de pagina doet, als `stand` in het event `domotiapp_cast`. */
-export const STANDEN = ["zichtbaar", "verborgen", "weg", "gestopt"];
+export const STANDEN = ["zichtbaar", "verborgen", "weg", "gestopt", "start"];
 
 /**
- * Na hoeveel milliseconden aan een stuk verborgen de bundel de app van Cast zelf stopt (sinds 0.156.0).
+ * Hoe lang de pagina zichtbaar moet zijn geweest voordat verbergen de app stopt (sinds 0.157.0).
  *
- * Gemeten door de beheersessie op de Nest Hub, 11 december 2026, 23:57: na wegvegen leeft de app verborgen door. Een
- * `cast.show_lovelace_view` (ook na `cast_herstel`) toont het dashboard dan in die verborgen pagina, en die komt niet meer
- * naar voren. Stopt de app zelf, dan is hij echt weg, en start de volgende show hem vers op de voorgrond.
+ * 0.156.0 stopte na 10 seconden verborgen, met een timer. Op de Nest Hub liep die nooit af (12 december 2026, 00:15): de
+ * Hub bevriest of smoort de timers van een verborgen pagina. Daarom stopt de bundel nu METEEN, in de handler van
+ * `visibilitychange` of `freeze`, waar de code nog draait. Een pagina die verborgen begint of net zichtbaar werd, stopt
+ * niet: anders zet een automatisering hem terug, begint hij verborgen, en stopt hij weer, zonder eind.
  */
-export const STOP_NA_MS = 10000;
+export const ZICHTBAAR_MIN_MS = 5000;
 
-/**
- * Moet de app nu stoppen? Alleen als de pagina EERST zichtbaar was en sinds `verborgenSinds` verborgen is. Een pagina die
- * verborgen begint (op de Hub gezien om 23:49 en 23:51) stopt niet: anders zet een automatisering hem terug, begint hij weer
- * verborgen, en stopt hij weer, zonder eind.
- */
-export function moetStoppen({ wasZichtbaar, verborgenSinds, nu, zichtbaarheid }) {
-  if (!wasZichtbaar || zichtbaarheid !== "hidden" || verborgenSinds == null) return false;
-  return nu - verborgenSinds >= STOP_NA_MS;
+/** Moet de app nu stoppen? Alleen als de pagina verborgen is en daarvoor minstens `ZICHTBAAR_MIN_MS` zichtbaar was. */
+export function moetStoppen({ zichtbaarSinds, nu, zichtbaarheid }) {
+  if (zichtbaarheid !== "hidden" || zichtbaarSinds == null) return false;
+  return nu - zichtbaarSinds >= ZICHTBAAR_MIN_MS;
 }
 
 /** De stand bij een event van de pagina, of null als het er niet een is. */
