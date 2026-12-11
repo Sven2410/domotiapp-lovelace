@@ -37,18 +37,27 @@ describe("de stand van de pagina", () => {
   });
 });
 
-describe("de app stoppen na wegvegen (0.156.0)", () => {
+describe("de app stoppen na wegvegen", () => {
   const t0 = 1_000_000;
-  it("eerst zichtbaar, dan tien seconden verborgen: stoppen", () => {
-    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: t0, nu: t0 + C.STOP_NA_MS, zichtbaarheid: "hidden" }), true);
-    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: t0, nu: t0 + C.STOP_NA_MS - 1, zichtbaarheid: "hidden" }), false);
+  it("mag alleen na minstens vijf seconden zichtbaar", () => {
+    assert.equal(C.magStoppen({ zichtbaarSinds: t0, nu: t0 + C.ZICHTBAAR_MIN_MS }), true);
+    assert.equal(C.magStoppen({ zichtbaarSinds: t0, nu: t0 + C.ZICHTBAAR_MIN_MS - 1 }), false);
+    assert.equal(C.magStoppen({ zichtbaarSinds: null, nu: t0 + 60_000 }), false, "verborgen begonnen: nooit, anders een lus");
   });
-  it("verborgen begonnen: nooit, anders zet de automatisering hem terug en stopt hij weer", () => {
-    assert.equal(C.moetStoppen({ wasZichtbaar: false, verborgenSinds: t0, nu: t0 + 10 * C.STOP_NA_MS, zichtbaarheid: "hidden" }), false);
+  it("verbergen: de timer van 0.156.0, die op de Hub werkte", () => {
+    assert.equal(C.STOP_NA_MS, 10000);
+    assert.equal(C.bijVerbergen({ soort: "visibilitychange", mag: true }), "timer");
   });
-  it("weer zichtbaar: niet", () => {
-    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: null, nu: t0, zichtbaarheid: "visible" }), false);
-    assert.equal(C.moetStoppen({ wasZichtbaar: true, verborgenSinds: t0, nu: t0 + C.STOP_NA_MS, zichtbaarheid: "visible" }), false);
+  it("bevriezen (0.157.0): meteen, want dan loopt de timer nooit af", () => {
+    assert.equal(C.bijVerbergen({ soort: "freeze", mag: true }), "meteen");
   });
-  it("gestopt is ook een stand", () => assert.ok(C.STANDEN.includes("gestopt")));
+  it("niet als het niet mag, en niet bij een ander event", () => {
+    assert.equal(C.bijVerbergen({ soort: "freeze", mag: false }), "niets");
+    assert.equal(C.bijVerbergen({ soort: "visibilitychange", mag: false }), "niets");
+    assert.equal(C.bijVerbergen({ soort: "pagehide", mag: true }), "niets");
+  });
+  it("gestopt en start zijn standen", () => {
+    assert.ok(C.STANDEN.includes("gestopt"));
+    assert.ok(C.STANDEN.includes("start"));
+  });
 });

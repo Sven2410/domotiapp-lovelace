@@ -26,7 +26,7 @@ from .const import DOMAIN
 
 EVENT_TYPE = "domotiapp_proef"
 EVENT_CAST = "domotiapp_cast"
-CAST_STANDEN = ("zichtbaar", "verborgen", "weg", "gestopt")
+CAST_STANDEN = ("zichtbaar", "verborgen", "weg", "gestopt", "start")
 DATA_WS = "tikproef_ws"
 DATA_TEL = "tikproef_tel"
 MAX_SLEUTELS = 40
@@ -67,12 +67,19 @@ def ws_tikproef(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Required("type"): f"{DOMAIN}/cast",
         vol.Required("stand"): vol.In(CAST_STANDEN),
         vol.Optional("pad", default=""): vol.All(str, vol.Length(max=200)),
+        # Sinds 0.157.0, bij `start`: hoe de pagina begint, en of de Hub hem eerder weggooide.
+        vol.Optional("zichtbaarheid"): vol.In(("visible", "hidden", "prerender")),
+        vol.Optional("weggegooid"): bool,
     }
 )
 @callback
 def ws_cast(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Iedere ingelogde gebruiker: de pagina in een ontvanger van Cast is verborgen, weg of weer zichtbaar."""
-    _vuur(hass, connection, msg, EVENT_CAST, {"stand": msg["stand"], "pad": msg["pad"]})
+    data = {"stand": msg["stand"], "pad": msg["pad"]}
+    for sleutel in ("zichtbaarheid", "weggegooid"):
+        if sleutel in msg:
+            data[sleutel] = msg[sleutel]
+    _vuur(hass, connection, msg, EVENT_CAST, data)
 
 
 @callback

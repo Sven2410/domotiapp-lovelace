@@ -78,11 +78,16 @@ async def test_cast_meldt_verborgen_voor_een_gewone_gebruiker(
     assert (await client.receive_json())["success"] is True
     await client.send_json_auto_id({"type": f"{DOMAIN}/cast", "stand": "gestopt", "pad": "/dashboard-slaapkamer/slaapkamer"})
     assert (await client.receive_json())["success"] is True  # sinds 0.156.0
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/cast", "stand": "start", "pad": "/receiver.html", "zichtbaarheid": "hidden", "weggegooid": False}
+    )
+    assert (await client.receive_json())["success"] is True  # sinds 0.157.0
     await client.send_json_auto_id({"type": f"{DOMAIN}/cast", "stand": "kapot"})
     assert (await client.receive_json())["error"]["code"] == "invalid_format"
     await hass.async_block_till_done()
     assert [e.data for e in gezien] == [
         {"stand": "verborgen", "pad": "/dashboard-slaapkamer/slaapkamer"},
         {"stand": "gestopt", "pad": "/dashboard-slaapkamer/slaapkamer"},
+        {"stand": "start", "pad": "/receiver.html", "zichtbaarheid": "hidden", "weggegooid": False},
     ]
     assert gezien[0].context.user_id == hass_read_only_user.id
