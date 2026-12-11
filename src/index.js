@@ -70,6 +70,7 @@ import "./cards/weerstation-card.js";
 import "./cards/printer-card.js";
 import "./cards/modem-card.js";
 import "./cards/tikproef-card.js";
+import "./cards/screensaver-card.js";
 import "./cards/auto-card.js";
 import "./cards/camera-card.js";
 import "./cards/infoscherm-card.js";

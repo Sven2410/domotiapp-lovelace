@@ -35,6 +35,7 @@ import { resolve } from "../icons.js";
 import { bindActions, stateOf } from "../ha.js";
 import { bindSlider, sliderCss, sliderHtml } from "../slider.js";
 import { zetScrollSlot } from "../scrollslot.js";
+import { isCastOntvanger } from "../cast-logica.js";
 import { Herkansing, nogNietGereed } from "../herkansing.js";
 import { vraagBevestiging } from "../vraag.js";
 import { KENMERK, isGedempt, kan, volumePct } from "../cards/media-logica.js";
@@ -548,15 +549,25 @@ class MediaBrowser extends HTMLElement {
     this.haalSpeakers_();
     // Focus ná de animatie: een input die tijdens een transform focus krijgt,
     // laat sommige mobiele browsers de pagina meescrollen.
-    setTimeout(() => this.$(".zoek input")?.focus(), 60);
+    //
+    // Niet op een Cast-scherm (sinds 0.158.0). Op de Nest Hub kon de eigenaar na Zoeken en het kruisje niet meer
+    // scrollen, en in een gewone browser met dezelfde maat en aanraking scrolde alles gewoon. Wat daar anders is: een
+    // veld met focus roept op de Hub het toetsenbord van het toestel op. Daar typt niemand; zoeken gaat op een Hub met
+    // de knoppen en de lijsten.
+    if (!isCastOntvanger(globalThis.navigator?.userAgent)) setTimeout(() => this.$(".zoek input")?.focus(), 60);
   }
 
   sluit() {
+    // Eerst de focus eruit (sinds 0.158.0): anders blijft hij in een veld staan dat niet meer te zien is, en houdt een
+    // toetsenbord op het scherm (de Nest Hub) misschien zijn plek. Zie `open()`.
+    this.shadowRoot.activeElement?.blur?.();
     this.removeAttribute("open");
     this.menuDicht_();
     if (this.escape_) document.removeEventListener("keydown", this.escape_, true);
     this.scrollLos_?.();
     this.scrollLos_ = null;
+    // Voor `cast.js`: op een Cast-scherm meldt die een tel later hoe het scrollen erbij staat.
+    globalThis.dispatchEvent?.(new CustomEvent("domotiapp-scherm-dicht", { detail: { scherm: "zoeken" } }));
   }
 
   set hass(hass) {
