@@ -61,3 +61,49 @@ describe("de app stoppen na wegvegen", () => {
     assert.ok(C.STANDEN.includes("start"));
   });
 });
+
+// --- Sinds 0.162.0: het kanaal van Home Assistant in het framework van Cast. NIEUW GEDRAG. ---
+
+const { HAST, cafAnders, cafStand } = C;
+
+const nepCtx = (namespaces, extra = {}) => ({
+  getApplicationData: () => ({ namespaces, sessionId: "3f90", id: "A078F6B0" }),
+  getSenders: () => [{ id: "a" }],
+  isSystemReady: () => true,
+  getStandbyState: () => "STANDBY",
+  getVisibilityState: () => "VISIBLE",
+  ...extra,
+});
+
+describe("cafStand", () => {
+  it("met het kanaal", () => {
+    const s = cafStand(nepCtx(["urn:x-cast:com.google.cast.cac", HAST]));
+    assert.equal(s.hast, true);
+    assert.equal(s.namespaces, `urn:x-cast:com.google.cast.cac ${HAST}`);
+    assert.deepEqual([s.sessie, s.zenders, s.klaar, s.standby, s.cast_zicht], ["3f90", 1, true, "STANDBY", "VISIBLE"]);
+  });
+
+  it("zonder het kanaal, zoals op de Hub om 09:15", () => {
+    assert.equal(cafStand(nepCtx(["urn:x-cast:com.google.cast.cac", "urn:x-cast:com.google.cast.media"])).hast, false);
+  });
+
+  it("wat gooit of ontbreekt wordt null, en zonder framework is er geen stand", () => {
+    const s = cafStand({ getApplicationData: () => { throw new Error("nog niet gestart"); } });
+    assert.deepEqual(s, { soort: "caf", namespaces: null, hast: null, sessie: null, zenders: null, klaar: null, standby: null, cast_zicht: null });
+    assert.equal(cafStand(null), null);
+  });
+
+  it("is plat: elk veld een getal, tekst, boolean of null (het commando tikproef wil niets anders)", () => {
+    for (const v of Object.values(cafStand(nepCtx([HAST])))) assert.ok(v === null || ["string", "number", "boolean"].includes(typeof v));
+  });
+});
+
+describe("cafAnders", () => {
+  it("de eerste is nieuws, dezelfde niet, een verdwenen kanaal wel", () => {
+    const met = cafStand(nepCtx([HAST]));
+    assert.equal(cafAnders(null, met), true);
+    assert.equal(cafAnders(met, cafStand(nepCtx([HAST]))), false);
+    assert.equal(cafAnders(met, cafStand(nepCtx([]))), true);
+    assert.equal(cafAnders(met, null), false);
+  });
+});
