@@ -128,3 +128,15 @@ export function cafAnders(vorige, nu) {
  */
 export const moetStoppen = (bericht, eigenSessie) =>
   typeof bericht?.stop === "string" && bericht.stop !== "" && typeof eigenSessie === "string" && bericht.stop === eigenSessie;
+
+/**
+ * Sinds 0.164.0: in een verse sessie op de Hub verdween hast binnen een minuut uit `getApplicationData().namespaces`, zonder
+ * systeemevent en zonder `removeCustomMessageListener` (12 december, 10:46:32 met, 10:47:32 zonder). Het vermoeden: de
+ * media-LOAD van `playDummyMedia` in de ontvanger van Home Assistant, die direct na het tonen van het dashboard komt en
+ * daarna elke 9 minuten. Daarom de eerste twee minuten elke 2 seconden kijken, elke `load` van de playerManager melden met
+ * de stand ervoor, en de mediaevents rond het laden.
+ */
+export const CAF_SNEL_MS = 2000;
+export const CAF_SNEL_DUUR_MS = 120000;
+/** Mediaevents van Cast (`cast.framework.events.EventType`), op de sleutel; de waarde komt uit het framework zelf. */
+export const MEDIA_EVENTS = ["REQUEST_LOAD", "LOAD_START", "PLAYER_LOAD_COMPLETE", "REQUEST_STOP", "MEDIA_FINISHED", "ERROR"];

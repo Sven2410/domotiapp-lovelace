@@ -43,7 +43,7 @@ Gemeten met Playwright, met de user agent van de Hub, 1024 × 600 en aanraking. 
 
 Alle acht luisteraars waren aangemeld.
 
-Eén keer stond `caf` met `aanleiding: start` twee keer op de bus. Er stond toen nog een luisteraar van een vorige meting naar hetzelfde bestand te schrijven. In de pagina zelf ging het bericht één keer de deur uit: dat is geteld op `WebSocket.send`.
+`caf` met `aanleiding: start` stond twee keer op de bus. Eerst dacht ik dat er een oude luisteraar naar hetzelfde bestand schreef, maar dat was het niet (rechtgezet in 0.164.0). De meting van 0.163.0 liet "start, weg, verborgen, start" zien: Home Assistant herlaadt de pagina één keer bij de eerste lading in een vers browserprofiel. Het zijn dus twee paginaladingen met elk één melding. Op `WebSocket.send` was de tweede geteld.
 
 ## Proeven
 
