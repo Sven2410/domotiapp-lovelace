@@ -58,6 +58,15 @@ Met opzet niet bij ELKE herstart van Home Assistant uit de pagina zelf (het voor
 automatisering die het dashboard terugzet, staat het dan na elke update niet meer op het scherm. Zo gebeurt het alleen op
 verzoek van wie daarna ook toont.
 
+EN DAARNA ZELF STARTEN (sinds 0.165.0)
+
+Na "pagina gestopt" liep de show van Home Assistant op de Hub vast (12 december, 10:59): de nieuwe controller van de
+Cast-integratie start de app via `launch_app` met een callback naar `send_message_nocheck`, en toen het antwoord op de
+LAUNCH binnenkwam was zijn `_message_func` al None (TypeError in de thread van pychromecast, daarna elke 30 s
+"_connect_hass failed"). Daarom start de dienst de app na het stoppen zelf (`start_app`, zonder controller ertussen) en
+wacht hij tot de Hub hast meldt. De show daarna vindt de app met het kanaal, en stuurt `connect` rechtstreeks, zonder
+launch. In de uitslag: "app gestart" of "app gestart, zonder kanaal".
+
 RECHTSTREEKS (sinds 0.161.0)
 
 Die nieuwe start deed op de Hub niets: de Hub antwoordt binnen 5 ms met dezelfde sessie (de beheersessie, 12 december,
@@ -116,6 +125,8 @@ SCHEMA = vol.Schema(
 )
 # Hoe lang we wachten tot de app weg is nadat we de pagina vroegen te stoppen.
 WACHT_STOP = 10.0
+# Hoe lang we na het zelf starten wachten tot de Hub het kanaal meldt.
+WACHT_KANAAL = 15.0
 # Hoe lang we op een antwoord van de pagina wachten. Een show laadt eerst het dashboard; dat duurt langer.
 WACHT_STATUS = 3.0
 WACHT_TONEN = 10.0
@@ -182,6 +193,22 @@ def _rechtstreeks(chromecast, dashboard: str | None, view: str | None, wacht: fl
         chromecast.unregister_handler(luisteraar)
 
 
+async def _start_vers(hass: HomeAssistant, chromecast, entity_id: str) -> str:
+    """Start de app van Home Assistant zelf en wacht tot de Hub het kanaal meldt. Zie de kop, sinds 0.165.0."""
+    try:
+        await hass.async_add_executor_job(chromecast.start_app, APP_LOVELACE)
+    except Exception as fout:  # noqa: BLE001 - een Hub die niet antwoordt is een uitslag, geen crash
+        _LOGGER.warning("Cast-app op %s starten mislukt: %s", entity_id, fout)
+        return f"starten mislukt: {fout.__class__.__name__}"
+    stap = 0.25
+    for _ in range(int(WACHT_KANAAL / stap)):
+        socket = getattr(chromecast, "socket_client", None)
+        if getattr(chromecast, "app_id", None) == APP_LOVELACE and HAST in (getattr(socket, "app_namespaces", None) or []):
+            return "app gestart"
+        await asyncio.sleep(stap)
+    return "app gestart, zonder kanaal"
+
+
 async def _wacht_tot_weg(chromecast, sessie: str) -> bool:
     """Wacht tot de Hub een andere sessie of geen app meldt, hooguit WACHT_STOP seconden."""
     stap = 0.25
@@ -236,8 +263,9 @@ def async_registreer(hass: HomeAssistant) -> None:
                 if not gevraagd:
                     gedaan.append("geen pagina om te stoppen")
                 elif await _wacht_tot_weg(chromecast, sessie):
-                    _LOGGER.info("Cast op %s: de pagina van sessie %s stopte; de volgende show begint vers", entity_id, sessie)
+                    _LOGGER.info("Cast op %s: de pagina van sessie %s stopte; de app gaat vers starten", entity_id, sessie)
                     gedaan.append("pagina gestopt")
+                    gedaan.append(await _start_vers(hass, chromecast, entity_id))
                 else:
                     gedaan.append("pagina stopte niet")
             details[entity_id] = {"voor": voor, "na": _stand(chromecast)}

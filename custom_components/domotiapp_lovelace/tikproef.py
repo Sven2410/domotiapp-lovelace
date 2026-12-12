@@ -26,7 +26,9 @@ from .const import DOMAIN
 
 EVENT_TYPE = "domotiapp_proef"
 EVENT_CAST = "domotiapp_cast"
-CAST_STANDEN = ("zichtbaar", "verborgen", "weg", "gestopt", "start")
+# `verbonden` (sinds 0.165.0): de pagina is na een herverbinding (een herstart van Home Assistant) weer verbonden, en het
+# dashboard staat er nog. Dan hoeft niemand het opnieuw te tonen.
+CAST_STANDEN = ("zichtbaar", "verborgen", "weg", "gestopt", "start", "verbonden")
 DATA_WS = "tikproef_ws"
 DATA_TEL = "tikproef_tel"
 MAX_SLEUTELS = 40
