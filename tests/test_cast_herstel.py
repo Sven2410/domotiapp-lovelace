@@ -175,24 +175,82 @@ async def _roep(hass: HomeAssistant, entiteiten: dict) -> dict:
     )
 
 
-async def test_zonder_kanaal_start_de_dienst_de_app_opnieuw_met_force_launch(hass: HomeAssistant) -> None:
-    """Zo stond de Hub na de uitrol van 12 december: A078F6B0, en alleen cac, debugoverlay en media."""
+def _stop_doet(cc, *, stopt: bool, aantal: int = 1):
+    """Een nagemaakte vraag_stop: telt de vragen, en laat de app weggaan als de pagina stopt."""
+    gevraagd: list = []
+
+    def vraag(_hass, sessie):
+        gevraagd.append(sessie)
+        if stopt:
+            cc.app_id = None
+        return aantal
+
+    return vraag, gevraagd
+
+
+async def test_zonder_kanaal_vraagt_de_dienst_de_pagina_te_stoppen(hass: HomeAssistant, monkeypatch) -> None:
+    """NIEUW GEDRAG (0.163.0). Zo stond de Hub na een herstart van Home Assistant: A078F6B0 zonder hast."""
+    from custom_components.domotiapp_lovelace import tikproef
+
     vergeten = MagicMock()
-    cc = _NepChromecast(APP_LOVELACE, ZONDER_HAST, na_start=[*ZONDER_HAST, HAST])
+    cc = _NepChromecast(APP_LOVELACE, ZONDER_HAST)
+    cc.socket_client.session_id = "aff612a4"
+    vraag, gevraagd = _stop_doet(cc, stopt=True)
+    monkeypatch.setattr(tikproef, "vraag_stop", vraag)
     uit = await _roep(hass, {"media_player.hub": _hub(cc, SimpleNamespace(unregister=vergeten))})
-    assert cc.gestart == [(APP_LOVELACE, True)]
+    assert gevraagd == ["aff612a4"]
+    assert cc.gestart == [], "geen LAUNCH meer: die negeert de Hub"
     cc.quit_app.assert_not_called()  # geen STOP: na turn_off liep het op de Hub vast
     vergeten.assert_called_once_with()
-    assert uit["uitslag"] == {"media_player.hub": "hersteld, app opnieuw gestart"}
+    assert uit["uitslag"] == {"media_player.hub": "hersteld, pagina gestopt"}
     assert uit["details"]["media_player.hub"]["voor"] == {"app": APP_LOVELACE, "namespaces": ZONDER_HAST}
-    assert HAST in uit["details"]["media_player.hub"]["na"]["namespaces"]
+    assert uit["details"]["media_player.hub"]["na"]["app"] is None
 
 
-async def test_ook_zonder_controller_start_hij_opnieuw(hass: HomeAssistant) -> None:
+async def test_geen_pagina_of_een_pagina_die_niet_stopt(hass: HomeAssistant, monkeypatch) -> None:
+    from custom_components.domotiapp_lovelace import cast_herstel, tikproef
+
+    monkeypatch.setattr(cast_herstel, "WACHT_STOP", 0.5)
     cc = _NepChromecast(APP_LOVELACE, ZONDER_HAST)
+    cc.socket_client.session_id = "s1"
+    vraag, _ = _stop_doet(cc, stopt=False, aantal=0)
+    monkeypatch.setattr(tikproef, "vraag_stop", vraag)
     uit = await _roep(hass, {"media_player.hub": _hub(cc, None)})
-    assert cc.gestart == [(APP_LOVELACE, True)]
-    assert uit["uitslag"] == {"media_player.hub": "app opnieuw gestart"}
+    assert uit["uitslag"] == {"media_player.hub": "geen pagina om te stoppen"}
+
+    cc2 = _NepChromecast(APP_LOVELACE, ZONDER_HAST)
+    cc2.socket_client.session_id = "s2"
+    vraag, _ = _stop_doet(cc2, stopt=False, aantal=1)
+    monkeypatch.setattr(tikproef, "vraag_stop", vraag)
+    uit = await _roep(hass, {"media_player.hub": _hub(cc2, None)})
+    assert uit["uitslag"] == {"media_player.hub": "pagina stopte niet"}
+
+
+async def test_een_echte_pagina_hoort_de_vraag_via_cast_volg(hass: HomeAssistant, hass_ws_client) -> None:
+    """NIEUW GEDRAG (0.163.0): het abonnement voor iedere gebruiker, en vraag_stop bereikt het met de sessie."""
+    from custom_components.domotiapp_lovelace import tikproef
+
+    await zet_integratie_op(hass)
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 7, "type": f"{DOMAIN}/cast_volg"})
+    assert (await ws.receive_json())["success"] is True
+    assert tikproef.vraag_stop(hass, "aff612a4") == 1
+    bericht = await ws.receive_json()
+    assert bericht["id"] == 7 and bericht["type"] == "event" and bericht["event"] == {"stop": "aff612a4"}
+    await ws.send_json({"id": 8, "type": "unsubscribe_events", "subscription": 7})
+    await ws.receive_json()
+    assert tikproef.vraag_stop(hass, "aff612a4") == 0
+
+
+async def test_gestopt_met_reden_herstel(hass: HomeAssistant, hass_ws_client) -> None:
+    await zet_integratie_op(hass)
+    gezien = []
+    hass.bus.async_listen("domotiapp_cast", lambda e: gezien.append(e.data))
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 3, "type": f"{DOMAIN}/cast", "stand": "gestopt", "reden": "herstel"})
+    assert (await ws.receive_json())["success"] is True
+    await hass.async_block_till_done()
+    assert gezien == [{"stand": "gestopt", "pad": "", "reden": "herstel"}]
 
 
 async def test_met_kanaal_of_een_andere_app_geen_nieuwe_start(hass: HomeAssistant) -> None:
@@ -210,14 +268,6 @@ async def test_met_kanaal_of_een_andere_app_geen_nieuwe_start(hass: HomeAssistan
     )
     assert met.gestart == ander.gestart == niets.gestart == []
     assert uit["uitslag"] == {"media_player.met": "hersteld", "media_player.ander": "hersteld", "media_player.niets": "niets te doen"}
-
-
-async def test_een_hub_die_niet_antwoordt_is_een_uitslag_geen_fout(hass: HomeAssistant) -> None:
-    from pychromecast.error import RequestTimeout
-
-    cc = _NepChromecast(APP_LOVELACE, ZONDER_HAST, fout=RequestTimeout("start app", 10))
-    uit = await _roep(hass, {"media_player.hub": _hub(cc, SimpleNamespace(unregister=MagicMock()))})
-    assert uit["uitslag"] == {"media_player.hub": "hersteld, opnieuw starten mislukt: RequestTimeout"}
 
 
 def test_regressiewacht_de_constanten_zijn_die_van_pychromecast() -> None:
@@ -239,12 +289,6 @@ def test_waarom_force_launch_nodig_is_een_draaiende_app_wordt_anders_niet_gestar
         assert rc.send_message.call_count == verwacht, force
         if verwacht:
             assert rc.send_message.call_args.args[0] == {"type": "LAUNCH", "appId": APP_LOVELACE}
-
-
-def test_regressiewacht_start_app_kent_force_launch() -> None:
-    from pychromecast import Chromecast
-
-    assert "force_launch" in inspect.signature(Chromecast.start_app).parameters
 
 
 # --- Sinds 0.161.0: rechtstreeks op hast, buiten pychromecast om. NIEUW GEDRAG. ---

@@ -120,3 +120,11 @@ export function cafAnders(vorige, nu) {
   if (!vorige) return true;
   return Object.keys(nu).some((k) => nu[k] !== vorige[k]);
 }
+
+/**
+ * Moet deze pagina stoppen op dit bericht van `domotiapp_lovelace/cast_volg` (sinds 0.163.0)? Alleen als de sessie
+ * gelijk is aan de eigen sessie van het framework van Cast. Zonder eigen sessie nooit: dan weten we niet of het ons
+ * bedoelt, en stoppen zonder dat het gevraagd is haalt het dashboard van het scherm.
+ */
+export const moetStoppen = (bericht, eigenSessie) =>
+  typeof bericht?.stop === "string" && bericht.stop !== "" && typeof eigenSessie === "string" && bericht.stop === eigenSessie;

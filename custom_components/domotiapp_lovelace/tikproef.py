@@ -47,6 +47,7 @@ def async_zet_op(hass: HomeAssistant) -> None:
         return
     websocket_api.async_register_command(hass, ws_tikproef)
     websocket_api.async_register_command(hass, ws_cast)
+    websocket_api.async_register_command(hass, ws_cast_volg)
     data[DATA_WS] = True
 
 
@@ -70,16 +71,52 @@ def ws_tikproef(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         # Sinds 0.157.0, bij `start`: hoe de pagina begint, en of de Hub hem eerder weggooide.
         vol.Optional("zichtbaarheid"): vol.In(("visible", "hidden", "prerender")),
         vol.Optional("weggegooid"): bool,
+        # Sinds 0.163.0, bij `gestopt`: waarom. `herstel` is op verzoek van cast_herstel.
+        vol.Optional("reden"): vol.In(("herstel",)),
     }
 )
 @callback
 def ws_cast(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Iedere ingelogde gebruiker: de pagina in een ontvanger van Cast is verborgen, weg of weer zichtbaar."""
     data = {"stand": msg["stand"], "pad": msg["pad"]}
-    for sleutel in ("zichtbaarheid", "weggegooid"):
+    for sleutel in ("zichtbaarheid", "weggegooid", "reden"):
         if sleutel in msg:
             data[sleutel] = msg[sleutel]
     _vuur(hass, connection, msg, EVENT_CAST, data)
+
+
+DATA_VOLGERS = "cast_volgers"
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/cast_volg"})
+@callback
+def ws_cast_volg(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Iedere ingelogde gebruiker (sinds 0.163.0): een pagina in een ontvanger van Cast hoort hier of hij moet stoppen.
+
+    Na een herstart van Home Assistant meldt de Nest Hub het kanaal van Home Assistant niet meer, en alleen een verse start
+    van de app helpt; een LAUNCH negeert hij zolang de app draait (de beheersessie, 12 december 2026). Stoppen kan alleen
+    de pagina zelf. `cast_herstel` vraagt dat via `vraag_stop`, met de sessie van de app, en alleen de pagina van die
+    sessie stopt. Zie de kop van cast_herstel.py.
+    """
+    volgers = hass.data[DOMAIN].setdefault(DATA_VOLGERS, {})
+    sleutel = (id(connection), msg["id"])
+    volgers[sleutel] = (connection, msg["id"])
+
+    @callback
+    def weg() -> None:
+        volgers.pop(sleutel, None)
+
+    connection.subscriptions[msg["id"]] = weg
+    connection.send_result(msg["id"])
+
+
+@callback
+def vraag_stop(hass: HomeAssistant, sessie: str) -> int:
+    """Vraag elke pagina die meeluistert om te stoppen als hij sessie `sessie` is. Geeft het aantal pagina's terug."""
+    volgers = hass.data.get(DOMAIN, {}).get(DATA_VOLGERS, {})
+    for connection, msg_id in list(volgers.values()):
+        connection.send_message(websocket_api.event_message(msg_id, {"stop": sessie}))
+    return len(volgers)
 
 
 @callback

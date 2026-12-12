@@ -24,6 +24,10 @@
  *   meldt hij elke verandering, elk systeemevent van Cast en elke aanroep van `stop` of `removeCustomMessageListener`
  *   (met de stapel) als `domotiapp_proef` met `soort: caf`, `caf_event` of `caf_aanroep`. Zie `cafStand` in cast-logica.js.
  *
+ * - sinds 0.163.0 luistert de pagina op `domotiapp_lovelace/cast_volg`. Na een herstart van Home Assistant meldt de Hub het
+ *   kanaal van Home Assistant niet meer, en dan helpt alleen een verse start van de app. Vraagt `cast_herstel` deze sessie
+ *   te stoppen, dan stopt de pagina (eerst `stand: gestopt` met `reden: herstel`). Zie de kop van cast_herstel.py.
+ *
  * Op elk ander scherm doet dit bestand niets.
  */
 
@@ -37,8 +41,10 @@ import {
   cafStand,
   isCastOntvanger,
   magStoppen,
+  moetStoppen,
   standBij,
 } from "./cast-logica.js";
+import { BlijvendAbonnement } from "./herkansing.js";
 import { bericht, zoekDiep } from "./cards/tikproef-logica.js";
 
 const ZOEK_MS = 2000;
@@ -248,6 +254,34 @@ function bewaakCaf() {
   eerste();
 }
 
+/** Stoppen op verzoek van `cast_herstel`: ook als de pagina zichtbaar is, want daar is het verzoek voor. */
+function stopOpVerzoek() {
+  if (gestopt) return;
+  gestopt = true;
+  castStand.gestopt = true;
+  stuur("gestopt", { reden: "herstel" });
+  stopApp();
+}
+
+function volgHerstel() {
+  const abo = new BlijvendAbonnement({ type: "domotiapp_lovelace/cast_volg" }, (bericht) => {
+    const eigen = cafStand(cafCtx())?.sessie ?? null;
+    proef({ soort: "caf_verzoek", gevraagd: String(bericht?.stop ?? "").slice(0, 80), eigen, tijd: new Date().toISOString() });
+    if (moetStoppen(bericht, eigen)) stopOpVerzoek();
+  });
+  const begin = (poging = 0) => {
+    const hass = hassNu();
+    if (!hass?.connection) {
+      if (poging < 60) setTimeout(() => begin(poging + 1), 1000);
+      return;
+    }
+    abo.start(hass);
+    // Na een herstart van Home Assistant komt de verbinding terug, maar het abonnement niet (valkuil 70).
+    hass.connection.addEventListener?.("ready", () => abo.start(hassNu() ?? hass));
+  };
+  begin();
+}
+
 function start() {
   castStand.actief = true;
   if (document.visibilityState === "visible") zichtbaarSinds = Date.now();
@@ -265,6 +299,7 @@ function start() {
   window.addEventListener("domotiapp-scherm-dicht", meldNaSluiten);
   meldStart();
   bewaakCaf();
+  volgHerstel();
 }
 
 if (typeof navigator !== "undefined" && typeof document !== "undefined" && isCastOntvanger(navigator.userAgent)) start();
