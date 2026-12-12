@@ -21,6 +21,18 @@
  * stroom en dus springt hij naar boven -- vandaar dat de scrollpositie bewaard
  * wordt en bij het loslaten teruggezet.
  *
+ * ## Per eigenschap, met `!important` erbij (sinds 0.160.0)
+ *
+ * Op een Nest Hub (Home Assistant Cast) zet de ontvanger van Home Assistant
+ * `overflow-y: auto !important` in de stijl van de body, tegen een stijlblad van
+ * Cast zelf dat de body op `overflow: hidden` zet. Tot 0.160.0 bewaarde dit
+ * `body.style.overflow`: de verkorte vorm, en die leest leeg als alleen
+ * `overflow-y` er staat. Bij het loslaten werd `overflow = ""` gezet, en dat wist
+ * ook `overflow-y`. Daarna won het stijlblad van Cast, en scrolde het dashboard
+ * niet meer: de eigenaar, 11 december 2026, "als ik zoeken doe in de mediakaart
+ * en dan kruisje klik kan ik niet meer scrollen". Daarom gaat alles hier per
+ * losse eigenschap, met zijn prioriteit, en wat leeg was wordt weggehaald.
+ *
  * ## Twee schermen tegelijk
  *
  * Ligt er al een slot op (een vlag op de body), dan doet dit niets en geeft het
@@ -31,8 +43,11 @@
 
 const VLAG = "dacScrollSlot";
 
-/** De stijlen die we overschrijven, en dus eerst moeten onthouden. */
-const VELDEN = ["position", "top", "left", "right", "width", "overflow"];
+/** De stijlen die we overschrijven, en dus eerst moeten onthouden. Losse eigenschappen, nooit `overflow` zelf. */
+const VELDEN = ["position", "top", "left", "right", "width", "overflow-x", "overflow-y"];
+
+/** Wat er nu staat, met `!important` erbij. */
+const lees = (stijl, veld) => [stijl.getPropertyValue(veld), stijl.getPropertyPriority(veld)];
 
 /**
  * Zet het scrollen vast.
@@ -42,24 +57,29 @@ const VELDEN = ["position", "top", "left", "right", "width", "overflow"];
  */
 export function zetScrollSlot(doc = globalThis.document, win = globalThis.window) {
   const body = doc?.body;
-  if (!body?.style || body.dataset?.[VLAG]) return () => {};
+  const stijl = body?.style;
+  if (!stijl?.setProperty || body.dataset?.[VLAG]) return () => {};
 
   const y = win?.scrollY ?? doc.documentElement?.scrollTop ?? 0;
-  const bewaard = Object.fromEntries(VELDEN.map((veld) => [veld, body.style[veld]]));
+  const bewaard = VELDEN.map((veld) => [veld, ...lees(stijl, veld)]);
   if (body.dataset) body.dataset[VLAG] = "1";
 
-  body.style.position = "fixed";
-  body.style.top = `-${y}px`;
-  body.style.left = "0";
-  body.style.right = "0";
-  body.style.width = "100%";
-  body.style.overflow = "hidden";
+  stijl.setProperty("position", "fixed");
+  stijl.setProperty("top", `-${y}px`);
+  stijl.setProperty("left", "0");
+  stijl.setProperty("right", "0");
+  stijl.setProperty("width", "100%");
+  stijl.setProperty("overflow-x", "hidden");
+  stijl.setProperty("overflow-y", "hidden");
 
   let los = false;
   return () => {
     if (los) return;
     los = true;
-    for (const veld of VELDEN) body.style[veld] = bewaard[veld];
+    for (const [veld, waarde, prioriteit] of bewaard) {
+      if (waarde) stijl.setProperty(veld, waarde, prioriteit);
+      else stijl.removeProperty(veld);
+    }
     if (body.dataset) delete body.dataset[VLAG];
     win?.scrollTo?.(0, y);
   };

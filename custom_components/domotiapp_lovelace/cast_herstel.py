@@ -30,6 +30,17 @@ Het is een ingreep in een object van een andere integratie (`_hass_cast_controll
 - **en als de vorm verandert,** omdat een nieuwere Home Assistant het attribuut niet meer heeft, dan een duidelijke fout en
   verder niets. `tests/test_cast_herstel.py` leest de bron van de Cast-integratie na en valt om als die vorm weg is.
 
+EN ALS DE APP ZELF HET KANAAL MIST (sinds 0.160.0)
+
+Na een herstart van Home Assistant (de uitrol, 12 december 2026) stond de app "Home Assistant Lovelace" (A078F6B0) op de Hub,
+maar meldde de Hub alleen `debugoverlay`, `cac` en `media`, zonder `urn:x-cast:com.nabucasa.hast`. Dan helpt een verse
+controller niet: `launch_app` start de app alleen als er een ANDERE draait (`_send_launch_message`: "Not launching app -
+already running"), en daarna faalt `send_message_nocheck` net zo. Daarom start de dienst in dat geval de app zelf opnieuw:
+`Chromecast.start_app(A078F6B0, force_launch=True)`, een LAUNCH die ook gaat als hij al draait. Met opzet geen STOP
+(`quit_app`, de weg van `media_player.turn_off`): na een turn_off liep `show_lovelace_view` op de Hub vast tot een herstart
+van Home Assistant (de beheersessie, 11 december 2026). In de uitslag staat per entiteit wat er gedaan is, en in `details`
+de app en de namespaces vóór en na, zodat te zien is of de Hub het kanaal na de nieuwe start wel meldt.
+
 ```yaml
 - action: domotiapp_lovelace.cast_herstel
   target:
@@ -45,6 +56,7 @@ Het is een ingreep in een object van een andere integratie (`_hass_cast_controll
 from __future__ import annotations
 
 import logging
+from functools import partial
 
 import voluptuous as vol
 
@@ -64,6 +76,19 @@ _GEEN = object()
 # De EntityComponent van media_player staat onder deze sleutel (DATA_COMPONENT is een HassKey("media_player")). Zonder
 # import, zodat deze integratie niet van media_player afhangt.
 COMPONENT = "media_player"
+# Uit pychromecast (`config.APP_HOMEASSISTANT_LOVELACE`, `controllers/homeassistant.APP_NAMESPACE`). Hier overgeschreven,
+# zodat deze integratie pychromecast niet hoeft te importeren; tests/test_cast_herstel.py vergelijkt ze.
+APP_LOVELACE = "A078F6B0"
+HAST = "urn:x-cast:com.nabucasa.hast"
+
+
+def _stand(chromecast) -> dict:
+    """De app die draait en de namespaces die de Hub voor die app meldt, zoals pychromecast ze kent."""
+    socket = getattr(chromecast, "socket_client", None)
+    return {
+        "app": getattr(chromecast, "app_id", None),
+        "namespaces": sorted(getattr(socket, "app_namespaces", None) or []),
+    }
 
 
 @callback
@@ -74,6 +99,7 @@ def async_registreer(hass: HomeAssistant) -> None:
     async def herstel(call: ServiceCall) -> ServiceResponse:
         component = hass.data.get(COMPONENT)
         uitslag: dict[str, str] = {}
+        details: dict[str, dict] = {}
         for entity_id in call.data["entity_id"]:
             entiteit = component.get_entity(entity_id) if component else None
             if entiteit is None or getattr(getattr(entiteit, "platform", None), "platform_name", None) != "cast":
@@ -83,14 +109,29 @@ def async_registreer(hass: HomeAssistant) -> None:
                 raise ServiceValidationError(
                     t(hass, "Deze versie van de Cast-integratie kent dit niet; niets gedaan bij {entiteit}", entiteit=entity_id)
                 )
-            if controller is None:
-                uitslag[entity_id] = "niets te doen"
-                continue
-            # De opruimweg van media_player.py zelf; die praat met de Chromecast, dus niet in de event loop.
-            await hass.async_add_executor_job(controller.unregister)
-            _LOGGER.info("Cast-controller van %s vergeten; de volgende show_lovelace_view begint vers", entity_id)
-            uitslag[entity_id] = "hersteld"
-        return {"uitslag": uitslag}
+            chromecast = getattr(entiteit, "_chromecast", None)
+            voor = _stand(chromecast)
+            # De app van Home Assistant draait, maar zonder zijn kanaal: dan moet hij opnieuw starten. Zie de kop.
+            opnieuw = chromecast is not None and voor["app"] == APP_LOVELACE and HAST not in voor["namespaces"]
+
+            gedaan = []
+            if controller is not None:
+                # De opruimweg van media_player.py zelf; die praat met de Chromecast, dus niet in de event loop.
+                await hass.async_add_executor_job(controller.unregister)
+                _LOGGER.info("Cast-controller van %s vergeten; de volgende show_lovelace_view begint vers", entity_id)
+                gedaan.append("hersteld")
+            if opnieuw:
+                try:
+                    await hass.async_add_executor_job(partial(chromecast.start_app, APP_LOVELACE, force_launch=True))
+                except Exception as fout:  # noqa: BLE001 - een Hub die niet antwoordt is een uitslag, geen crash
+                    _LOGGER.warning("Cast-app op %s opnieuw starten mislukt: %s", entity_id, fout)
+                    gedaan.append(f"opnieuw starten mislukt: {fout.__class__.__name__}")
+                else:
+                    _LOGGER.info("Cast-app op %s opnieuw gestart: het kanaal %s ontbrak", entity_id, HAST)
+                    gedaan.append("app opnieuw gestart")
+            uitslag[entity_id] = ", ".join(gedaan) or "niets te doen"
+            details[entity_id] = {"voor": voor, "na": _stand(chromecast)}
+        return {"uitslag": uitslag, "details": details}
 
     async_register_admin_service(
         hass, DOMAIN, DIENST, herstel, schema=SCHEMA, supports_response=SupportsResponse.OPTIONAL

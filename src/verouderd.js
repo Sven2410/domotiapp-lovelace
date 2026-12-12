@@ -40,7 +40,20 @@
  *
  * Weten we onze eigen hash niet, dan gebeurt er niets. Niet weten is geen
  * reden om iemands dashboard te herladen.
+ *
+ * ## Nooit op een scherm van Home Assistant Cast (sinds 0.160.0)
+ *
+ * Daar is de pagina de ontvanger van Cast (`receiver.html`), en die krijgt zijn
+ * verbinding met Home Assistant van de zender, niet uit zichzelf. Herladen geeft
+ * het startscherm van Cast zonder dashboard, en Home Assistant ziet de app nog
+ * draaien en start hem niet opnieuw. Op de Nest Hub van de eigenaar kwam het
+ * dashboard na elke uitgave (een herstart van Home Assistant met een nieuwe
+ * bundel) niet meer terug, 12 december 2026. Wat daar draait, haalt de nieuwe
+ * bundel op bij de volgende start van de app; de websocket herstelt zich na een
+ * herstart vanzelf.
  */
+
+import { isCastOntvanger } from "./cast-logica.js";
 
 /** De lader. Vaste URL, `no-store`, nooit in een cache. Zie loader.py. */
 export const LADER_URL = "/api/domotiapp_lovelace/loader.js";
@@ -126,7 +139,10 @@ export function startVerversing({
   doc = globalThis.document,
   interval = CONTROLE_INTERVAL,
   klok = setInterval,
+  ua = globalThis.navigator?.userAgent,
 } = {}) {
+  // Een ontvanger van Cast herlaadt nooit zichzelf; zie de kop.
+  if (isCastOntvanger(ua)) return () => {};
   const eigen = hashUit(eigenUrl);
   // Weten we niet welke bundel we zijn, dan bemoeien we ons nergens mee.
   if (!eigen || !haal) return () => {};
