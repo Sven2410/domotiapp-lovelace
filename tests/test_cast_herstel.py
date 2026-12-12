@@ -21,7 +21,7 @@ from homeassistant.components.cast import media_player as cast_media_player
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 
-from custom_components.domotiapp_lovelace.cast_herstel import COMPONENT, DIENST
+from custom_components.domotiapp_lovelace.cast_herstel import APP_LOVELACE, COMPONENT, DIENST, HAST
 from custom_components.domotiapp_lovelace.const import DOMAIN
 
 from .conftest import zet_integratie_op
@@ -113,7 +113,7 @@ async def test_de_dienst_laat_de_controller_vergeten(hass: HomeAssistant) -> Non
         DOMAIN, DIENST, {"entity_id": ["media_player.hub", "media_player.leeg"]}, blocking=True, return_response=True
     )
     vergeten.assert_called_once_with()
-    assert uit == {"uitslag": {"media_player.hub": "hersteld", "media_player.leeg": "niets te doen"}}
+    assert uit["uitslag"] == {"media_player.hub": "hersteld", "media_player.leeg": "niets te doen"}
 
 
 async def test_geen_cast_of_een_andere_vorm_is_een_fout(hass: HomeAssistant) -> None:
@@ -135,3 +135,113 @@ async def test_alleen_een_beheerder(hass: HomeAssistant, hass_read_only_user) ->
         await hass.services.async_call(
             DOMAIN, DIENST, {"entity_id": "media_player.hub"}, blocking=True, context=Context(user_id=hass_read_only_user.id)
         )
+
+
+# --- Sinds 0.160.0: de app draait, maar zonder zijn kanaal. NIEUW GEDRAG. ---
+
+ZONDER_HAST = ["urn:x-cast:com.google.cast.cac", "urn:x-cast:com.google.cast.debugoverlay", "urn:x-cast:com.google.cast.media"]
+
+
+class _NepChromecast:
+    """Wat de dienst van `Chromecast` gebruikt: app_id, socket_client.app_namespaces, start_app en (niet!) quit_app."""
+
+    def __init__(self, app: str | None, namespaces: list[str], *, na_start: list[str] | None = None, fout=None) -> None:
+        self.app_id = app
+        self.socket_client = SimpleNamespace(app_namespaces=list(namespaces))
+        self.gestart: list[tuple] = []
+        self.quit_app = MagicMock()
+        self._na_start = na_start
+        self._fout = fout
+
+    def start_app(self, app_id: str, force_launch: bool = False, timeout: float = 10) -> None:
+        self.gestart.append((app_id, force_launch))
+        if self._fout:
+            raise self._fout
+        if self._na_start is not None:
+            self.socket_client.app_namespaces = list(self._na_start)
+
+
+def _hub(chromecast, controller) -> SimpleNamespace:
+    e = _entiteit("cast", controller)
+    e._chromecast = chromecast  # noqa: SLF001
+    return e
+
+
+async def _roep(hass: HomeAssistant, entiteiten: dict) -> dict:
+    await zet_integratie_op(hass)
+    hass.data[COMPONENT] = _Component(entiteiten)
+    return await hass.services.async_call(
+        DOMAIN, DIENST, {"entity_id": list(entiteiten)}, blocking=True, return_response=True
+    )
+
+
+async def test_zonder_kanaal_start_de_dienst_de_app_opnieuw_met_force_launch(hass: HomeAssistant) -> None:
+    """Zo stond de Hub na de uitrol van 12 december: A078F6B0, en alleen cac, debugoverlay en media."""
+    vergeten = MagicMock()
+    cc = _NepChromecast(APP_LOVELACE, ZONDER_HAST, na_start=[*ZONDER_HAST, HAST])
+    uit = await _roep(hass, {"media_player.hub": _hub(cc, SimpleNamespace(unregister=vergeten))})
+    assert cc.gestart == [(APP_LOVELACE, True)]
+    cc.quit_app.assert_not_called()  # geen STOP: na turn_off liep het op de Hub vast
+    vergeten.assert_called_once_with()
+    assert uit["uitslag"] == {"media_player.hub": "hersteld, app opnieuw gestart"}
+    assert uit["details"]["media_player.hub"]["voor"] == {"app": APP_LOVELACE, "namespaces": ZONDER_HAST}
+    assert HAST in uit["details"]["media_player.hub"]["na"]["namespaces"]
+
+
+async def test_ook_zonder_controller_start_hij_opnieuw(hass: HomeAssistant) -> None:
+    cc = _NepChromecast(APP_LOVELACE, ZONDER_HAST)
+    uit = await _roep(hass, {"media_player.hub": _hub(cc, None)})
+    assert cc.gestart == [(APP_LOVELACE, True)]
+    assert uit["uitslag"] == {"media_player.hub": "app opnieuw gestart"}
+
+
+async def test_met_kanaal_of_een_andere_app_geen_nieuwe_start(hass: HomeAssistant) -> None:
+    """REGRESSIEWACHT op 0.155.0: met het kanaal, of met een andere app (die start de show zelf), alleen vergeten."""
+    met = _NepChromecast(APP_LOVELACE, [*ZONDER_HAST, HAST])
+    ander = _NepChromecast("CC1AD845", ZONDER_HAST)
+    niets = _NepChromecast(None, [])
+    uit = await _roep(
+        hass,
+        {
+            "media_player.met": _hub(met, SimpleNamespace(unregister=MagicMock())),
+            "media_player.ander": _hub(ander, SimpleNamespace(unregister=MagicMock())),
+            "media_player.niets": _hub(niets, None),
+        },
+    )
+    assert met.gestart == ander.gestart == niets.gestart == []
+    assert uit["uitslag"] == {"media_player.met": "hersteld", "media_player.ander": "hersteld", "media_player.niets": "niets te doen"}
+
+
+async def test_een_hub_die_niet_antwoordt_is_een_uitslag_geen_fout(hass: HomeAssistant) -> None:
+    from pychromecast.error import RequestTimeout
+
+    cc = _NepChromecast(APP_LOVELACE, ZONDER_HAST, fout=RequestTimeout("start app", 10))
+    uit = await _roep(hass, {"media_player.hub": _hub(cc, SimpleNamespace(unregister=MagicMock()))})
+    assert uit["uitslag"] == {"media_player.hub": "hersteld, opnieuw starten mislukt: RequestTimeout"}
+
+
+def test_regressiewacht_de_constanten_zijn_die_van_pychromecast() -> None:
+    from pychromecast.config import APP_HOMEASSISTANT_LOVELACE
+
+    assert APP_LOVELACE == APP_HOMEASSISTANT_LOVELACE
+    assert HAST == APP_NAMESPACE
+
+
+def test_waarom_force_launch_nodig_is_een_draaiende_app_wordt_anders_niet_gestart() -> None:
+    """De echte ReceiverController: zonder force_launch geen LAUNCH als A078F6B0 al draait, met force_launch wel."""
+    from pychromecast.controllers.receiver import ReceiverController
+
+    for force, verwacht in ((False, 0), (True, 1)):
+        rc = ReceiverController()
+        rc.status = SimpleNamespace(app_id=APP_LOVELACE)
+        rc.send_message = MagicMock()
+        rc.launch_app(APP_LOVELACE, force_launch=force)
+        assert rc.send_message.call_count == verwacht, force
+        if verwacht:
+            assert rc.send_message.call_args.args[0] == {"type": "LAUNCH", "appId": APP_LOVELACE}
+
+
+def test_regressiewacht_start_app_kent_force_launch() -> None:
+    from pychromecast import Chromecast
+
+    assert "force_launch" in inspect.signature(Chromecast.start_app).parameters

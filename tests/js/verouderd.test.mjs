@@ -128,6 +128,28 @@ describe("startVerversing — NIEUW GEDRAG", () => {
     assert.equal(herladen, 1);
   });
 
+  it("herlaadt NOOIT op een ontvanger van Home Assistant Cast (NIEUW GEDRAG, 0.160.0)", async () => {
+    // Op de Nest Hub gaf herladen het startscherm van Cast zonder dashboard, na elke uitgave.
+    verseOpslag();
+    const doc = nepDoc();
+    const haal = nepLader("bbb222");
+    let herladen = 0;
+    let klokGezet = 0;
+    startVerversing({
+      eigenUrl: "/x.js?v=aaa111",
+      haal,
+      herlaad: () => (herladen += 1),
+      doc,
+      klok: () => (klokGezet += 1),
+      ua: "Mozilla/5.0 (Fuchsia) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36 CrKey/1.56.500000",
+    });
+    await doc.wordZichtbaar();
+    assert.equal(herladen, 0);
+    assert.equal(haal.aanroepen.length, 0, "hij vraagt de lader niet eens");
+    assert.equal(klokGezet, 0);
+    assert.equal(doc.luisteraars.size, 0);
+  });
+
   it("herlaadt NIET als deze pagina al de nieuwste bundel draait", async () => {
     verseOpslag();
     const doc = nepDoc();

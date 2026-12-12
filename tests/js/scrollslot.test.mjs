@@ -19,12 +19,55 @@ import { describe, it } from "node:test";
 
 import { zetScrollSlot } from "../../src/scrollslot.js";
 
-/** Een body met een stijl die zich als de echte gedraagt: leeg is "". */
+/**
+ * Een stijl die zich gedraagt als CSSStyleDeclaration, ook bij de verkorte vorm `overflow`: die zet en wist
+ * `overflow-x` en `overflow-y` samen, en leest alleen iets als die twee gelijk zijn. Precies daar ging het mis.
+ */
+class NepStijl {
+  constructor(begin = {}) {
+    this.d = new Map();
+    for (const [k, v] of Object.entries(begin)) {
+      const [waarde, prio = ""] = Array.isArray(v) ? v : [v];
+      this.setProperty(k, waarde, prio);
+    }
+  }
+  setProperty(k, v, prio = "") {
+    if (k === "overflow") {
+      this.setProperty("overflow-x", v, prio);
+      this.setProperty("overflow-y", v, prio);
+    } else if (v === "") this.d.delete(k);
+    else this.d.set(k, [v, prio]);
+  }
+  removeProperty(k) {
+    if (k === "overflow") ["overflow-x", "overflow-y"].forEach((x) => this.d.delete(x));
+    else this.d.delete(k);
+  }
+  getPropertyValue(k) {
+    if (k === "overflow") {
+      const x = this.d.get("overflow-x");
+      const y = this.d.get("overflow-y");
+      return x && y && x[0] === y[0] && x[1] === y[1] ? x[0] : "";
+    }
+    return this.d.get(k)?.[0] ?? "";
+  }
+  getPropertyPriority(k) {
+    return this.d.get(k)?.[1] ?? "";
+  }
+}
+for (const k of ["position", "top", "left", "right", "width", "overflow"]) {
+  Object.defineProperty(NepStijl.prototype, k, {
+    get() {
+      return this.getPropertyValue(k);
+    },
+    set(v) {
+      this.setProperty(k, v);
+    },
+  });
+}
+
+/** Een body met zo'n stijl. */
 const nepDoc = (stijl = {}) => ({
-  body: {
-    dataset: {},
-    style: { position: "", top: "", left: "", right: "", width: "", overflow: "", ...stijl },
-  },
+  body: { dataset: {}, style: new NepStijl(stijl) },
   documentElement: { scrollTop: 0 },
 });
 
@@ -95,6 +138,19 @@ describe("zetScrollSlot()", () => {
     zetScrollSlot(doc, nepWin(10))();
     zetScrollSlot(doc, nepWin(20));
     assert.equal(doc.body.style.top, "-20px");
+  });
+
+  it("overflow-y: auto !important van de Cast-ontvanger overleeft het (NIEUW GEDRAG, 0.160.0)", () => {
+    // De ontvanger van Home Assistant Cast zet dit op de body, tegen een stijlblad van Cast met overflow: hidden.
+    // Tot 0.160.0 wiste het loslaten deze regel, en dan scrolde het dashboard op de Nest Hub niet meer.
+    const doc = nepDoc({ "overflow-y": ["auto", "important"], "--bubble-var": "1" });
+    const los = zetScrollSlot(doc, nepWin(203));
+    assert.equal(doc.body.style.getPropertyValue("overflow-y"), "hidden", "zolang het scherm open is, staat het vast");
+    los();
+    assert.equal(doc.body.style.getPropertyValue("overflow-y"), "auto");
+    assert.equal(doc.body.style.getPropertyPriority("overflow-y"), "important");
+    assert.equal(doc.body.style.getPropertyValue("overflow-x"), "", "wat er niet stond, komt er niet bij");
+    assert.equal(doc.body.style.getPropertyValue("--bubble-var"), "1", "andermans stijl blijft staan");
   });
 
   it("zonder body gebeurt er niets, in plaats van een fout", () => {
