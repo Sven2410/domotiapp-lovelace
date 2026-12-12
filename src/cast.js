@@ -20,10 +20,25 @@
  * - sinds 0.157.0 meldt de pagina bij het laden `stand: start`, met of hij zichtbaar begint en of de Hub hem eerder
  *   weggooide (`document.wasDiscarded`).
  *
+ * - sinds 0.162.0 kijkt de pagina elke minuut in het framework van Cast of het kanaal van Home Assistant er nog is, en
+ *   meldt hij elke verandering, elk systeemevent van Cast en elke aanroep van `stop` of `removeCustomMessageListener`
+ *   (met de stapel) als `domotiapp_proef` met `soort: caf`, `caf_event` of `caf_aanroep`. Zie `cafStand` in cast-logica.js.
+ *
  * Op elk ander scherm doet dit bestand niets.
  */
 
-import { LAAG, STOP_NA_MS, bijVerbergen, isCastOntvanger, magStoppen, standBij } from "./cast-logica.js";
+import {
+  CAF_EVENTS,
+  CAF_KIJK_MS,
+  LAAG,
+  STOP_NA_MS,
+  bijVerbergen,
+  cafAnders,
+  cafStand,
+  isCastOntvanger,
+  magStoppen,
+  standBij,
+} from "./cast-logica.js";
 import { bericht, zoekDiep } from "./cards/tikproef-logica.js";
 
 const ZOEK_MS = 2000;
@@ -182,6 +197,57 @@ function meldNaSluiten(e) {
   }, 1000);
 }
 
+/** Naar Home Assistant als `domotiapp_proef`; zonder verbinding gaat het verloren, en dat is dan zo. */
+const proef = (d) => hassNu()?.connection?.sendMessagePromise(bericht("eigen", d)).catch(() => {});
+
+const cafCtx = () => {
+  try {
+    return window.cast?.framework?.CastReceiverContext?.getInstance?.() ?? null;
+  } catch {
+    return null;
+  }
+};
+
+let cafVorige = null;
+
+function kijkCaf(aanleiding) {
+  const nu = cafStand(cafCtx());
+  if (!cafAnders(cafVorige, nu) || !hassNu()?.connection) return;
+  cafVorige = nu;
+  proef({ ...nu, aanleiding, zichtbaar: document.visibilityState, tijd: new Date().toISOString() });
+}
+
+const stapel = () => String(new Error().stack ?? "").split("\n").slice(2, 9).join(" | ");
+
+function bewaakCaf() {
+  const ctx = cafCtx();
+  if (!ctx) return;
+  for (const naam of ["stop", "removeCustomMessageListener"]) {
+    const echt = ctx[naam];
+    if (typeof echt !== "function" || echt.domotiappBewaakt) continue;
+    const omhulsel = function (...args) {
+      proef({ soort: "caf_aanroep", naam, eerste: String(args[0] ?? "").slice(0, 120), stapel: stapel(), tijd: new Date().toISOString() });
+      return echt.apply(this, args);
+    };
+    omhulsel.domotiappBewaakt = true;
+    ctx[naam] = omhulsel;
+  }
+  for (const type of CAF_EVENTS) {
+    try {
+      ctx.addEventListener?.(type, (e) => {
+        proef({ soort: "caf_event", type, reden: String(e?.reason ?? e?.isStandby ?? e?.isVisible ?? e?.senderId ?? "").slice(0, 120), tijd: new Date().toISOString() });
+        setTimeout(() => kijkCaf(type), 500);
+      });
+    } catch {
+      // een type dat deze versie van Cast niet kent
+    }
+  }
+  setInterval(() => kijkCaf("minuut"), CAF_KIJK_MS);
+  // Eerst als de verbinding met Home Assistant er is; meldStart wacht daar ook op.
+  const eerste = (poging = 0) => (hassNu()?.connection ? kijkCaf("start") : poging < 60 && setTimeout(() => eerste(poging + 1), 1000));
+  eerste();
+}
+
 function start() {
   castStand.actief = true;
   if (document.visibilityState === "visible") zichtbaarSinds = Date.now();
@@ -198,6 +264,7 @@ function start() {
   document.addEventListener("freeze", meld, true);
   window.addEventListener("domotiapp-scherm-dicht", meldNaSluiten);
   meldStart();
+  bewaakCaf();
 }
 
 if (typeof navigator !== "undefined" && typeof document !== "undefined" && isCastOntvanger(navigator.userAgent)) start();

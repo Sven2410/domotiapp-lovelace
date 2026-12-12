@@ -63,3 +63,60 @@ export function standBij(soort, zichtbaarheid) {
   if (soort === "visibilitychange") return zichtbaarheid === "hidden" ? "verborgen" : "zichtbaar";
   return null;
 }
+
+/**
+ * Het kanaal van Home Assistant in het framework van Cast (sinds 0.162.0).
+ *
+ * Op de Nest Hub van de eigenaar (12 december 2026) ging het mis tijdens één en dezelfde sessie (`3f90580d`). Om 08:37
+ * kwamen `connect` en de show nog binnen op `urn:x-cast:com.nabucasa.hast`. Daarna meldde de Hub dat kanaal niet meer, en
+ * antwoordde de pagina er ook niet meer op (de proef van `cast_herstel` om 09:31). Intussen draaide hij gewoon door: de
+ * timer van 9 minuten van de ontvanger liep ononderbroken. Daarom kijkt de pagina nu zelf, en meldt hij elke verandering:
+ * welke namespaces het framework zegt te hebben, de sessie, de zenders, stand-by en zichtbaarheid volgens Cast. Plus elk
+ * systeemevent van Cast, en elke aanroep van `stop` of `removeCustomMessageListener`, met de stapel erbij.
+ */
+export const HAST = "urn:x-cast:com.nabucasa.hast";
+export const CAF_KIJK_MS = 60000;
+/** De systeemevents van Cast die we doorgeven (`cast.framework.system.EventType`). */
+export const CAF_EVENTS = [
+  "ready",
+  "shutdown",
+  "senderconnected",
+  "senderdisconnected",
+  "error",
+  "visibilitychanged",
+  "standbychanged",
+  "feedbackstarted",
+];
+
+const veilig = (f) => {
+  try {
+    return f();
+  } catch {
+    return null;
+  }
+};
+
+/** Een platte stand van het framework, of null zonder framework. Alles wat gooit wordt null. */
+export function cafStand(ctx) {
+  if (!ctx) return null;
+  const app = veilig(() => ctx.getApplicationData?.());
+  const ns = Array.isArray(app?.namespaces) ? app.namespaces : null;
+  const zenders = veilig(() => ctx.getSenders?.());
+  return {
+    soort: "caf",
+    namespaces: ns ? ns.join(" ") : null,
+    hast: ns ? ns.includes(HAST) : null,
+    sessie: app?.sessionId ?? null,
+    zenders: Array.isArray(zenders) ? zenders.length : null,
+    klaar: veilig(() => ctx.isSystemReady?.()) ?? null,
+    standby: veilig(() => ctx.getStandbyState?.()) ?? null,
+    cast_zicht: veilig(() => ctx.getVisibilityState?.()) ?? null,
+  };
+}
+
+/** Is deze stand anders dan de vorige? De eerste is altijd nieuws. */
+export function cafAnders(vorige, nu) {
+  if (!nu) return false;
+  if (!vorige) return true;
+  return Object.keys(nu).some((k) => nu[k] !== vorige[k]);
+}
