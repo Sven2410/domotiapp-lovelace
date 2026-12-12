@@ -107,3 +107,19 @@ describe("cafAnders", () => {
     assert.equal(cafAnders(met, null), false);
   });
 });
+
+// --- Sinds 0.163.0: stoppen op verzoek van cast_herstel, alleen voor de eigen sessie. NIEUW GEDRAG. ---
+
+describe("moetStoppen", () => {
+  it("alleen bij de eigen sessie", () => {
+    assert.equal(C.moetStoppen({ stop: "aff612a4" }, "aff612a4"), true);
+    assert.equal(C.moetStoppen({ stop: "aff612a4" }, "3f90580d"), false);
+  });
+  it("zonder eigen sessie, of met een leeg of vreemd bericht, nooit", () => {
+    assert.equal(C.moetStoppen({ stop: "aff612a4" }, null), false);
+    assert.equal(C.moetStoppen({ stop: "" }, ""), false);
+    assert.equal(C.moetStoppen({}, "aff612a4"), false);
+    assert.equal(C.moetStoppen(null, "aff612a4"), false);
+    assert.equal(C.moetStoppen({ stop: 1 }, "1"), false);
+  });
+});

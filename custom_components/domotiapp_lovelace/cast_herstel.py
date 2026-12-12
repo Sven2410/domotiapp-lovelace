@@ -36,10 +36,27 @@ Na een herstart van Home Assistant (de uitrol, 12 december 2026) stond de app "H
 maar meldde de Hub alleen `debugoverlay`, `cac` en `media`, zonder `urn:x-cast:com.nabucasa.hast`. Dan helpt een verse
 controller niet: `launch_app` start de app alleen als er een ANDERE draait (`_send_launch_message`: "Not launching app -
 already running"), en daarna faalt `send_message_nocheck` net zo. Daarom start de dienst in dat geval de app zelf opnieuw:
-`Chromecast.start_app(A078F6B0, force_launch=True)`, een LAUNCH die ook gaat als hij al draait. Met opzet geen STOP
-(`quit_app`, de weg van `media_player.turn_off`): na een turn_off liep `show_lovelace_view` op de Hub vast tot een herstart
-van Home Assistant (de beheersessie, 11 december 2026). In de uitslag staat per entiteit wat er gedaan is, en in `details`
-de app en de namespaces vóór en na, zodat te zien is of de Hub het kanaal na de nieuwe start wel meldt.
+`Chromecast.start_app(A078F6B0, force_launch=True)`. Dat deed op de Hub niets: hij antwoordt binnen 5 ms met dezelfde
+sessie (12 december, 09:15). Sinds 0.163.0 is die LAUNCH eruit; zie hieronder. Met opzet nooit een STOP (`quit_app`, de weg
+van `media_player.turn_off`): na een turn_off liep `show_lovelace_view` op de Hub vast tot een herstart van Home Assistant
+(de beheersessie, 11 december 2026). In `details` staan de app en de namespaces vóór en na.
+
+DE PAGINA LATEN STOPPEN (sinds 0.163.0)
+
+De oorzaak, gemeten door de beheersessie op 12 december om 09:35 tot 09:42 met pychromecast op debug: een verse sessie
+meldde `urn:x-cast:com.nabucasa.hast` gewoon. Daarna herstartte Home Assistant (pychromecast stuurt dan CLOSE), en na de
+herstart meldde de Hub voor DEZELFDE sessie alleen nog `debugoverlay`, `cac` en `media`. De pagina leefde door. Een LAUNCH
+(0.160.0) negeert de Hub zolang de app draait, en op hast antwoordt de pagina niet meer (0.161.0). Alleen een verse start
+helpt, en die komt pas als de app stopt. Stoppen zonder `turn_off` (zie hierboven) kan alleen de pagina zelf.
+
+Daarom vraagt de dienst in dat geval de pagina om te stoppen. Elke pagina in een ontvanger van Cast met deze bundel luistert
+op `domotiapp_lovelace/cast_volg` (tikproef.py, cast.js). De dienst stuurt de sessie van de app mee, en alleen de pagina
+van die sessie stopt (`CastReceiverContext.stop()`, en eerst `stand: gestopt`). Daarna wacht de dienst tot 10 seconden tot
+de Hub een andere app of geen app meldt. Een `cast.show_lovelace_view` daarna start de app vers, met het kanaal.
+
+Met opzet niet bij ELKE herstart van Home Assistant uit de pagina zelf (het voorstel van de beheersessie): zonder een
+automatisering die het dashboard terugzet, staat het dan na elke update niet meer op het scherm. Zo gebeurt het alleen op
+verzoek van wie daarna ook toont.
 
 RECHTSTREEKS (sinds 0.161.0)
 
@@ -70,9 +87,9 @@ Een tijdelijke luisteraar op hast vangt het antwoord op, en gaat er daarna weer 
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import threading
-from functools import partial
 
 import voluptuous as vol
 
@@ -81,6 +98,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
+from . import tikproef
 from .const import DOMAIN
 from .taal import t
 
@@ -96,6 +114,8 @@ SCHEMA = vol.Schema(
     },
     extra=vol.ALLOW_EXTRA,
 )
+# Hoe lang we wachten tot de app weg is nadat we de pagina vroegen te stoppen.
+WACHT_STOP = 10.0
 # Hoe lang we op een antwoord van de pagina wachten. Een show laadt eerst het dashboard; dat duurt langer.
 WACHT_STATUS = 3.0
 WACHT_TONEN = 10.0
@@ -162,6 +182,16 @@ def _rechtstreeks(chromecast, dashboard: str | None, view: str | None, wacht: fl
         chromecast.unregister_handler(luisteraar)
 
 
+async def _wacht_tot_weg(chromecast, sessie: str) -> bool:
+    """Wacht tot de Hub een andere sessie of geen app meldt, hooguit WACHT_STOP seconden."""
+    stap = 0.25
+    for _ in range(int(WACHT_STOP / stap)):
+        if getattr(chromecast, "app_id", None) != APP_LOVELACE or getattr(getattr(chromecast, "socket_client", None), "session_id", None) != sessie:
+            return True
+        await asyncio.sleep(stap)
+    return False
+
+
 def _stand(chromecast) -> dict:
     """De app die draait en de namespaces die de Hub voor die app meldt, zoals pychromecast ze kent."""
     socket = getattr(chromecast, "socket_client", None)
@@ -201,14 +231,15 @@ def async_registreer(hass: HomeAssistant) -> None:
                 _LOGGER.info("Cast-controller van %s vergeten; de volgende show_lovelace_view begint vers", entity_id)
                 gedaan.append("hersteld")
             if opnieuw:
-                try:
-                    await hass.async_add_executor_job(partial(chromecast.start_app, APP_LOVELACE, force_launch=True))
-                except Exception as fout:  # noqa: BLE001 - een Hub die niet antwoordt is een uitslag, geen crash
-                    _LOGGER.warning("Cast-app op %s opnieuw starten mislukt: %s", entity_id, fout)
-                    gedaan.append(f"opnieuw starten mislukt: {fout.__class__.__name__}")
+                sessie = getattr(getattr(chromecast, "socket_client", None), "session_id", None)
+                gevraagd = tikproef.vraag_stop(hass, sessie) if sessie else 0
+                if not gevraagd:
+                    gedaan.append("geen pagina om te stoppen")
+                elif await _wacht_tot_weg(chromecast, sessie):
+                    _LOGGER.info("Cast op %s: de pagina van sessie %s stopte; de volgende show begint vers", entity_id, sessie)
+                    gedaan.append("pagina gestopt")
                 else:
-                    _LOGGER.info("Cast-app op %s opnieuw gestart: het kanaal %s ontbrak", entity_id, HAST)
-                    gedaan.append("app opnieuw gestart")
+                    gedaan.append("pagina stopte niet")
             details[entity_id] = {"voor": voor, "na": _stand(chromecast)}
             if chromecast is not None and (call.data.get("proef_kanaal") or call.data.get("dashboard_path")):
                 try:
