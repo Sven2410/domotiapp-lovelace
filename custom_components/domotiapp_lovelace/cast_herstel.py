@@ -41,6 +41,21 @@ already running"), en daarna faalt `send_message_nocheck` net zo. Daarom start d
 van Home Assistant (de beheersessie, 11 december 2026). In de uitslag staat per entiteit wat er gedaan is, en in `details`
 de app en de namespaces vóór en na, zodat te zien is of de Hub het kanaal na de nieuwe start wel meldt.
 
+RECHTSTREEKS (sinds 0.161.0)
+
+Die nieuwe start deed op de Hub niets: de Hub antwoordt binnen 5 ms met dezelfde sessie (de beheersessie, 12 december,
+09:15). De ruwe RECEIVER_STATUS liet één app zien, A078F6B0, met `debugoverlay`, `cac` en `media` en zonder hast, terwijl
+de pagina het dashboard gewoon toonde. pychromecast weigert dan elk bericht op hast (`send_app_message`). Of de PAGINA nog
+luistert, weet niemand. Daarom kan de dienst het ook rechtstreeks proberen:
+
+- `proef_kanaal: true` stuurt `get_status` op hast naar de transportId van de app, buiten de controle van pychromecast om,
+  en zegt in `details.<entiteit>.kanaal` of de pagina antwoordt, en wat (verbonden, dashboard, view, fout);
+- met `dashboard_path` (en `view_path`) stuurt hij daarna `show_lovelace_view`, alleen als de pagina zegt dat hij verbonden
+  is. Zonder `hassUrl` en `hassUUID`: de ontvanger (`hc-main.ts`) toetst die alleen als ze er zijn. Er gaat dus nooit
+  een token mee, en een pagina zonder verbinding krijgt geen `connect`.
+
+Een tijdelijke luisteraar op hast vangt het antwoord op, en gaat er daarna weer af.
+
 ```yaml
 - action: domotiapp_lovelace.cast_herstel
   target:
@@ -56,6 +71,7 @@ de app en de namespaces vóór en na, zodat te zien is of de Hub het kanaal na d
 from __future__ import annotations
 
 import logging
+import threading
 from functools import partial
 
 import voluptuous as vol
@@ -71,7 +87,21 @@ from .taal import t
 _LOGGER = logging.getLogger(__name__)
 
 DIENST = "cast_herstel"
-SCHEMA = vol.Schema({vol.Required("entity_id"): cv.entity_ids}, extra=vol.ALLOW_EXTRA)
+SCHEMA = vol.Schema(
+    {
+        vol.Required("entity_id"): cv.entity_ids,
+        vol.Optional("proef_kanaal", default=False): cv.boolean,
+        vol.Optional("dashboard_path"): vol.All(cv.string, vol.Length(max=200)),
+        vol.Optional("view_path"): vol.All(cv.string, vol.Length(max=200)),
+    },
+    extra=vol.ALLOW_EXTRA,
+)
+# Hoe lang we op een antwoord van de pagina wachten. Een show laadt eerst het dashboard; dat duurt langer.
+WACHT_STATUS = 3.0
+WACHT_TONEN = 10.0
+# Wat we uit een bericht van de pagina teruggeven. Met opzet niet hassUrl en hassUUID.
+VELDEN = ("type", "connected", "showDemo", "urlPath", "lovelacePath", "error_code", "error_message")
+
 _GEEN = object()
 # De EntityComponent van media_player staat onder deze sleutel (DATA_COMPONENT is een HassKey("media_player")). Zonder
 # import, zodat deze integratie niet van media_player afhangt.
@@ -80,6 +110,56 @@ COMPONENT = "media_player"
 # zodat deze integratie pychromecast niet hoeft te importeren; tests/test_cast_herstel.py vergelijkt ze.
 APP_LOVELACE = "A078F6B0"
 HAST = "urn:x-cast:com.nabucasa.hast"
+
+
+def _kort(data: dict) -> dict:
+    return {k: data[k] for k in VELDEN if k in data}
+
+
+def _rechtstreeks(chromecast, dashboard: str | None, view: str | None, wacht: float, wacht_tonen: float) -> dict:
+    """Op hast naar de app, buiten pychromecast om. Draait in de executor: het wacht op de thread van de socket."""
+    from pychromecast.controllers import BaseController  # noqa: PLC0415 - alleen als Cast er is
+
+    socket = getattr(chromecast, "socket_client", None)
+    doel = getattr(socket, "destination_id", None)
+    if socket is None or not doel:
+        return {"kanaal": "geen app"}
+
+    berichten: list[dict] = []
+    binnen = threading.Event()
+
+    class Luisteraar(BaseController):
+        def __init__(self) -> None:
+            super().__init__(HAST)
+
+        def receive_message(self, _message, data: dict) -> bool:
+            berichten.append(data)
+            binnen.set()
+            return True
+
+    luisteraar = Luisteraar()
+    chromecast.register_handler(luisteraar)
+    try:
+        socket.send_message(doel, HAST, {"type": "get_status"}, no_add_request_id=True)
+        if not binnen.wait(wacht):
+            return {"kanaal": "geen antwoord"}
+        status = next((b for b in berichten if b.get("type") == "receiver_status"), berichten[0])
+        uit: dict = {"kanaal": "antwoordt", "pagina": _kort(status)}
+        if not dashboard:
+            return uit
+        if not status.get("connected"):
+            uit["tonen"] = "niet gedaan: de pagina is niet verbonden"
+            return uit
+        berichten.clear()
+        binnen.clear()
+        bericht = {"type": "show_lovelace_view", "urlPath": dashboard, "viewPath": view}
+        socket.send_message(doel, HAST, bericht, no_add_request_id=True)
+        binnen.wait(wacht_tonen)
+        uit["tonen"] = "verstuurd"
+        uit["daarna"] = [_kort(b) for b in berichten[:4]]
+        return uit
+    finally:
+        chromecast.unregister_handler(luisteraar)
 
 
 def _stand(chromecast) -> dict:
@@ -129,8 +209,25 @@ def async_registreer(hass: HomeAssistant) -> None:
                 else:
                     _LOGGER.info("Cast-app op %s opnieuw gestart: het kanaal %s ontbrak", entity_id, HAST)
                     gedaan.append("app opnieuw gestart")
-            uitslag[entity_id] = ", ".join(gedaan) or "niets te doen"
             details[entity_id] = {"voor": voor, "na": _stand(chromecast)}
+            if chromecast is not None and (call.data.get("proef_kanaal") or call.data.get("dashboard_path")):
+                try:
+                    kanaal = await hass.async_add_executor_job(
+                        _rechtstreeks,
+                        chromecast,
+                        call.data.get("dashboard_path"),
+                        call.data.get("view_path"),
+                        WACHT_STATUS,
+                        WACHT_TONEN,
+                    )
+                except Exception as fout:  # noqa: BLE001
+                    _LOGGER.warning("Cast rechtstreeks op %s mislukt: %s", entity_id, fout)
+                    kanaal = {"kanaal": f"mislukt: {fout.__class__.__name__}"}
+                _LOGGER.info("Cast rechtstreeks op %s: %s", entity_id, kanaal)
+                details[entity_id]["kanaal"] = kanaal
+                if kanaal.get("tonen") == "verstuurd":
+                    gedaan.append("rechtstreeks getoond")
+            uitslag[entity_id] = ", ".join(gedaan) or "niets te doen"
         return {"uitslag": uitslag, "details": details}
 
     async_register_admin_service(

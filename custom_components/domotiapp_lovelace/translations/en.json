@@ -111,7 +111,21 @@
     },
     "cast_herstel": {
       "name": "Repair Cast",
-      "description": "Make the Cast integration forget its connection to the Home Assistant app on this device, so the next 'Show Lovelace view' starts fresh. For a Nest Hub where the dashboard was swiped away and cast.show_lovelace_view then fails with UnsupportedNamespace."
+      "description": "Make the Cast integration forget its connection to the Home Assistant app on this device, so the next 'Show Lovelace view' starts fresh. For a Nest Hub where the dashboard was swiped away and cast.show_lovelace_view then fails with UnsupportedNamespace.",
+      "fields": {
+        "proef_kanaal": {
+          "name": "Test channel",
+          "description": "Ask the page on the screen for its status directly, even when the device does not report the Home Assistant channel. The answer is in details."
+        },
+        "dashboard_path": {
+          "name": "Dashboard",
+          "description": "Show this dashboard directly, if the page on the screen says it is connected to Home Assistant."
+        },
+        "view_path": {
+          "name": "View",
+          "description": "The view of that dashboard."
+        }
+      }
     }
   }
 }

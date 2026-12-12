@@ -245,3 +245,108 @@ def test_regressiewacht_start_app_kent_force_launch() -> None:
     from pychromecast import Chromecast
 
     assert "force_launch" in inspect.signature(Chromecast.start_app).parameters
+
+
+# --- Sinds 0.161.0: rechtstreeks op hast, buiten pychromecast om. NIEUW GEDRAG. ---
+
+
+class _NepPagina:
+    """Een socket_client met daarachter de ontvanger van Home Assistant (hc-main.ts), of een die niets zegt."""
+
+    def __init__(self, *, leeft: bool = True, verbonden: bool = True, doel: str | None = "transport-1") -> None:
+        self.destination_id = doel
+        self.app_namespaces = list(ZONDER_HAST)
+        self.leeft = leeft
+        self.verbonden = verbonden
+        self.verstuurd: list[tuple] = []
+        self.handlers: list = []
+
+    def send_message(self, doel, namespace, data, *, no_add_request_id=False, **_) -> None:
+        self.verstuurd.append((doel, namespace, dict(data), no_add_request_id))
+        if not self.leeft:
+            return
+        status = {"type": "receiver_status", "connected": self.verbonden, "showDemo": False}
+        if self.verbonden:
+            status |= {"hassUrl": URL, "hassUUID": UUID, "urlPath": "dashboard-slaapkamer", "lovelacePath": "slaapkamer"}
+        if data["type"] == "show_lovelace_view":
+            status |= {"urlPath": data["urlPath"], "lovelacePath": data["viewPath"]}
+        for h in list(self.handlers):
+            h.receive_message(None, status)
+
+
+class _NepCastMetPagina(_NepChromecast):
+    def __init__(self, pagina: _NepPagina) -> None:
+        super().__init__(APP_LOVELACE, ZONDER_HAST)
+        self.socket_client = pagina
+
+    def register_handler(self, h) -> None:
+        self.socket_client.handlers.append(h)
+
+    def unregister_handler(self, h) -> None:
+        self.socket_client.handlers.remove(h)
+
+
+async def _roep_met(hass: HomeAssistant, cc, **extra) -> dict:
+    await zet_integratie_op(hass)
+    hass.data[COMPONENT] = _Component({"media_player.hub": _hub(cc, None)})
+    return await hass.services.async_call(
+        DOMAIN, DIENST, {"entity_id": "media_player.hub", **extra}, blocking=True, return_response=True
+    )
+
+
+async def test_proef_kanaal_vraagt_de_pagina_rechtstreeks(hass: HomeAssistant) -> None:
+    pagina = _NepPagina()
+    cc = _NepCastMetPagina(pagina)
+    uit = await _roep_met(hass, cc, proef_kanaal=True)
+    kanaal = uit["details"]["media_player.hub"]["kanaal"]
+    assert kanaal["kanaal"] == "antwoordt"
+    assert kanaal["pagina"]["connected"] is True and kanaal["pagina"]["urlPath"] == "dashboard-slaapkamer"
+    assert "hassUrl" not in kanaal["pagina"] and "hassUUID" not in kanaal["pagina"]
+    assert pagina.verstuurd == [("transport-1", HAST, {"type": "get_status"}, True)]
+    assert pagina.handlers == [], "de tijdelijke luisteraar gaat er weer af"
+
+
+async def test_met_dashboard_toont_hij_rechtstreeks_zonder_token(hass: HomeAssistant) -> None:
+    pagina = _NepPagina()
+    uit = await _roep_met(hass, _NepCastMetPagina(pagina), dashboard_path="dashboard-slaapkamer", view_path="bed")
+    getoond = pagina.verstuurd[1]
+    assert getoond[:2] == ("transport-1", HAST)
+    assert getoond[2] == {"type": "show_lovelace_view", "urlPath": "dashboard-slaapkamer", "viewPath": "bed"}
+    assert all("refreshToken" not in v[2] and v[2]["type"] != "connect" for v in pagina.verstuurd)
+    kanaal = uit["details"]["media_player.hub"]["kanaal"]
+    assert kanaal["tonen"] == "verstuurd" and kanaal["daarna"][0]["lovelacePath"] == "bed"
+    assert "rechtstreeks getoond" in uit["uitslag"]["media_player.hub"]
+
+
+async def test_een_pagina_zonder_verbinding_krijgt_geen_show(hass: HomeAssistant) -> None:
+    pagina = _NepPagina(verbonden=False)
+    uit = await _roep_met(hass, _NepCastMetPagina(pagina), dashboard_path="dashboard-slaapkamer")
+    assert [v[2]["type"] for v in pagina.verstuurd] == ["get_status"]
+    assert uit["details"]["media_player.hub"]["kanaal"]["tonen"].startswith("niet gedaan")
+
+
+async def test_een_pagina_die_zwijgt_of_geen_app(hass: HomeAssistant, monkeypatch) -> None:
+    from custom_components.domotiapp_lovelace import cast_herstel
+
+    monkeypatch.setattr(cast_herstel, "WACHT_STATUS", 0.05)
+    pagina = _NepPagina(leeft=False)
+    uit = await _roep_met(hass, _NepCastMetPagina(pagina), dashboard_path="dashboard-slaapkamer")
+    assert uit["details"]["media_player.hub"]["kanaal"] == {"kanaal": "geen antwoord"}
+    assert len(pagina.verstuurd) == 1 and pagina.handlers == []
+    leeg = _NepPagina(doel=None)
+    uit = await _roep_met(hass, _NepCastMetPagina(leeg), proef_kanaal=True)
+    assert uit["details"]["media_player.hub"]["kanaal"] == {"kanaal": "geen app"} and leeg.verstuurd == []
+
+
+async def test_zonder_proef_niets_rechtstreeks(hass: HomeAssistant) -> None:
+    """REGRESSIEWACHT: zonder proef_kanaal of dashboard_path gaat er niets op hast."""
+    pagina = _NepPagina()
+    uit = await _roep_met(hass, _NepCastMetPagina(pagina))
+    assert pagina.verstuurd == [] and "kanaal" not in uit["details"]["media_player.hub"]
+
+
+def test_regressiewacht_de_ontvanger_toetst_hassurl_alleen_als_hij_er_is() -> None:
+    """De show zonder hassUrl en hassUUID leunt op hc-main.ts van de frontend. Dat staat niet in de venv; de vorm staat in
+    het rapport (docs/cast-rechtstreeks/RAPPORT.md). Hier: pychromecast stuurt buiten send_app_message om zonder te toetsen."""
+    src = inspect.getsource(__import__("pychromecast.socket_client", fromlist=["SocketClient"]).SocketClient.send_message)
+    assert "app_namespaces" not in src
