@@ -28,6 +28,9 @@
  *   kanaal van Home Assistant niet meer, en dan helpt alleen een verse start van de app. Vraagt `cast_herstel` deze sessie
  *   te stoppen, dan stopt de pagina (eerst `stand: gestopt` met `reden: herstel`). Zie de kop van cast_herstel.py.
  *
+ * - sinds 0.165.0 meldt de pagina `stand: verbonden` als de verbinding na een herstart van Home Assistant terug is. Het
+ *   dashboard staat er dan nog (de pagina herlaadt niet meer, sinds 0.160.0), en dan hoeft niemand het opnieuw te tonen.
+ *
  * Op elk ander scherm doet dit bestand niets.
  */
 
@@ -47,7 +50,7 @@ import {
   moetStoppen,
   standBij,
 } from "./cast-logica.js";
-import { BlijvendAbonnement } from "./herkansing.js";
+import { BlijvendAbonnement, nogNietGereed } from "./herkansing.js";
 import { bericht, zoekDiep } from "./cards/tikproef-logica.js";
 
 const ZOEK_MS = 2000;
@@ -237,7 +240,10 @@ function bewaakSpeler(ctx) {
     pm = null;
   }
   if (!pm) return;
-  const echt = pm.load;
+  // Op het prototype: de ontvanger van Home Assistant laadde op de Hub langs een omhulsel op het object heen (0.164.0,
+  // 11:04:14), want getPlayerManager() geeft daar niet steeds hetzelfde object, of de ontvanger had het eerder.
+  const doel = Object.getPrototypeOf(pm) && typeof Object.getPrototypeOf(pm).load === "function" ? Object.getPrototypeOf(pm) : pm;
+  const echt = doel.load;
   if (typeof echt === "function" && !echt.domotiappBewaakt) {
     const omhulsel = function (...args) {
       const voor = cafStand(cafCtx());
@@ -247,13 +253,14 @@ function bewaakSpeler(ctx) {
         eerste: String(args[0]?.media?.contentId ?? "").slice(0, 120),
         titel: String(args[0]?.media?.metadata?.title ?? "").slice(0, 80),
         hast_voor: voor?.hast ?? null,
+        op: doel === pm ? "object" : "prototype",
         tijd: new Date().toISOString(),
       });
       for (const ms of [300, 1500, 5000]) setTimeout(() => kijkCaf(`na load ${ms}`), ms);
       return echt.apply(this, args);
     };
     omhulsel.domotiappBewaakt = true;
-    pm.load = omhulsel;
+    doel.load = omhulsel;
   }
   const soorten = window.cast?.framework?.events?.EventType ?? {};
   for (const sleutel of MEDIA_EVENTS) {
@@ -310,6 +317,18 @@ function stopOpVerzoek() {
   stopApp();
 }
 
+/**
+ * Na een herverbinding: `stand: verbonden`. Vlak na een herstart kent Home Assistant onze commando's nog niet
+ * (valkuil 28); dan elke 5 s opnieuw, twee minuten lang.
+ */
+function meldVerbonden(hass, poging = 0) {
+  hass?.connection
+    ?.sendMessagePromise({ type: "domotiapp_lovelace/cast", stand: "verbonden", pad: String(location.pathname).slice(0, 200) })
+    .catch((fout) => {
+      if (nogNietGereed(fout) && poging < 24) setTimeout(() => meldVerbonden(hassNu() ?? hass, poging + 1), 5000);
+    });
+}
+
 function volgHerstel() {
   const abo = new BlijvendAbonnement({ type: "domotiapp_lovelace/cast_volg" }, (bericht) => {
     const eigen = cafStand(cafCtx())?.sessie ?? null;
@@ -324,7 +343,10 @@ function volgHerstel() {
     }
     abo.start(hass);
     // Na een herstart van Home Assistant komt de verbinding terug, maar het abonnement niet (valkuil 70).
-    hass.connection.addEventListener?.("ready", () => abo.start(hassNu() ?? hass));
+    hass.connection.addEventListener?.("ready", () => {
+      abo.start(hassNu() ?? hass);
+      meldVerbonden(hassNu() ?? hass);
+    });
   };
   begin();
 }

@@ -19,7 +19,7 @@ export const isCastOntvanger = (ua) => /\bCrKey\//.test(String(ua ?? ""));
 export const LAAG = "touch-controls";
 
 /** Wat de pagina doet, als `stand` in het event `domotiapp_cast`. */
-export const STANDEN = ["zichtbaar", "verborgen", "weg", "gestopt", "start"];
+export const STANDEN = ["zichtbaar", "verborgen", "weg", "gestopt", "start", "verbonden"];
 
 /**
  * Na hoeveel milliseconden aan een stuk verborgen de bundel de app van Cast zelf stopt (sinds 0.156.0).
