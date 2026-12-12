@@ -10,6 +10,7 @@ import { LitElement, css, html, nothing } from "lit";
 
 import { MetThema, vormtaal } from "./vormtaal.js";
 import { t } from "../taal.js";
+import { BEDIENEN_HELPER, BEDIENEN_LABEL, BEDIENEN_VELD } from "../bedienen.js";
 
 const ATTR_LEDEN = "entity_id";
 
@@ -100,6 +101,8 @@ export class DomotiappSceneCardEditor extends MetThema(LitElement, { alleenMeten
       // Gemeld op 26 augustus 2026: "de scene kaart mist ook de achtergrond
       // weg halen".
       { name: "bare", selector: { boolean: {} } },
+      // Alleen bedienen (bedienen.js, sinds 0.159.0): het potlood eruit. De eigenaar: "scene kaart potloodje moet weg".
+      BEDIENEN_VELD,
     ];
   }
 
@@ -143,6 +146,9 @@ export class DomotiappSceneCardEditor extends MetThema(LitElement, { alleenMeten
     if (schema.name === "bare") {
       return t("Achtergrond weglaten");
     }
+    if (schema.name === "alleen_bedienen") {
+      return t(BEDIENEN_LABEL);
+    }
     return this._friendlyName(schema.name);
   };
 
@@ -152,6 +158,9 @@ export class DomotiappSceneCardEditor extends MetThema(LitElement, { alleenMeten
     }
     if (schema.name === "bare") {
       return t("Haalt de vulling en de schaduw onder de kaart weg. De rand blijft staan.");
+    }
+    if (schema.name === "alleen_bedienen") {
+      return t("{algemeen} Hier: het potlood om de scenes te bewerken gaat weg.", { algemeen: t(BEDIENEN_HELPER) });
     }
     return schema.name;
   };
@@ -164,6 +173,8 @@ export class DomotiappSceneCardEditor extends MetThema(LitElement, { alleenMeten
     // De standaard hoort niet in de YAML: wat er staat is wat afwijkt.
     if (waarde.bare) nieuw.bare = true;
     else delete nieuw.bare;
+    if (waarde.alleen_bedienen) nieuw.alleen_bedienen = true;
+    else delete nieuw.alleen_bedienen;
 
     // Van groep gewisseld: overschrijvingen die bij de oude groep hoorden
     // zouden anders stil blijven staan.
@@ -220,7 +231,7 @@ export class DomotiappSceneCardEditor extends MetThema(LitElement, { alleenMeten
     return html`
       <ha-form
         .hass=${this.hass}
-        .data=${{ entity: this._config.entity ?? "", bare: Boolean(this._config.bare) }}
+        .data=${{ entity: this._config.entity ?? "", bare: Boolean(this._config.bare), alleen_bedienen: Boolean(this._config.alleen_bedienen) }}
         .schema=${this._entiteitSchema()}
         .computeLabel=${this._label}
         .computeHelper=${this._helper}

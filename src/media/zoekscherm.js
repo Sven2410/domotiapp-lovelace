@@ -88,6 +88,11 @@ const css = /* css */ `
     display: none; font-family: var(--dac-font); color: var(--dac-ink);
   }
   :host([open]) { display: block; }
+  /* Alleen bedienen (bedienen.js): wat typt of bewerkt, gaat weg. */
+  :host([bedienen]) [data-tab="zoeken"], :host([bedienen]) .zoek, :host([bedienen]) .nieuwe, :host([bedienen]) .nieuwrij,
+  :host([bedienen]) .weglijst, :host([bedienen]) [data-weg], :host([bedienen]) [data-toe], :host([bedienen]) [data-lijstweg] {
+    display: none !important;
+  }
 
   .laag {
     position: absolute; inset: 0;
@@ -502,7 +507,7 @@ class MediaBrowser extends HTMLElement {
    * @param {string} entityId de speler waar dit scherm bij hoort
    * @param {string} naam
    */
-  open(hass, entityId, naam, { radioModus = false, speakers = null } = {}) {
+  open(hass, entityId, naam, { radioModus = false, speakers = null, alleenBedienen = false } = {}) {
     // Het scherm hangt aan de body en weet dus niet welke kaart hem opende;
     // bij elke opening opnieuw kijken of het dashboard licht of donker is.
     volgThema(this);
@@ -515,6 +520,10 @@ class MediaBrowser extends HTMLElement {
     // (tabbladen, knoppen, het zoekveld) staat er sinds het eerste openen.
     if (this.gebouwd_ && this.taal_ !== taal()) this.afbreken_();
     if (!this.gebouwd_) this.bouw_();
+    // Alleen bedienen (bedienen.js, sinds 0.159.0): geen zoeken, geen nieuwe afspeellijst en niets verwijderen; wel de
+    // favorieten en de afspeellijsten kiezen en afspelen.
+    this.bedienen_ = alleenBedienen;
+    this.toggleAttribute("bedienen", alleenBedienen);
     this.setAttribute("open", "");
     // Escape hangt aan het document en niet aan dit element.
     //
@@ -545,7 +554,7 @@ class MediaBrowser extends HTMLElement {
     // eerst uitzoeken waar je bent.
     this.lijst_ = null;
     this.soort_ = "";
-    this.naarTab_("zoeken");
+    this.naarTab_(this.bedienen_ ? "favorieten" : "zoeken");
     this.haalSpeakers_();
     // Focus ná de animatie: een input die tijdens een transform focus krijgt,
     // laat sommige mobiele browsers de pagina meescrollen.
@@ -554,7 +563,7 @@ class MediaBrowser extends HTMLElement {
     // scrollen, en in een gewone browser met dezelfde maat en aanraking scrolde alles gewoon. Wat daar anders is: een
     // veld met focus roept op de Hub het toetsenbord van het toestel op. Daar typt niemand; zoeken gaat op een Hub met
     // de knoppen en de lijsten.
-    if (!isCastOntvanger(globalThis.navigator?.userAgent)) setTimeout(() => this.$(".zoek input")?.focus(), 60);
+    if (!this.bedienen_ && !isCastOntvanger(globalThis.navigator?.userAgent)) setTimeout(() => this.$(".zoek input")?.focus(), 60);
   }
 
   sluit() {
@@ -818,6 +827,7 @@ class MediaBrowser extends HTMLElement {
    * Wat er niet bij hoort verdwijnt, in plaats van uitgegrijsd te blijven staan.
    */
   naarTab_(tab) {
+    if (this.bedienen_ && tab === "zoeken") tab = "favorieten";
     this.modus_ = tab;
     for (const b of this.shadowRoot.querySelectorAll("[data-tab]")) {
       b.setAttribute("aria-selected", String(b.dataset.tab === tab));

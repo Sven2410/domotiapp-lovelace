@@ -132,7 +132,47 @@ function scrollStand(scherm) {
     focus: pad.join(" > "),
     body_overflow: getComputedStyle(document.body).overflowY,
     html_overflow: getComputedStyle(document.documentElement).overflowY,
+    // Sinds 0.159.0: wie zet die overflow? Op de Hub was body hidden zonder dat het inline stond (12-12 01:00).
+    html_stijl: (document.documentElement.getAttribute("style") ?? "").slice(0, 200),
+    body_klassen: String(document.body?.className ?? "").slice(0, 120),
+    html_klassen: String(document.documentElement.className ?? "").slice(0, 120),
+    overflow_regels: overflowRegels().slice(0, 500),
+    open_dialogen: document.querySelectorAll("ha-dialog[open], wa-dialog[open], dialog[open], ha-more-info-dialog").length,
   };
+}
+
+/** De CSS-regels die nu op body of html van toepassing zijn en overflow zetten: "selector{overflow:hidden}". */
+function overflowRegels() {
+  const uit = [];
+  const bladen = [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])];
+  const kijk = (regels, bron) => {
+    for (const r of regels ?? []) {
+      if (r.cssRules && !r.selectorText) {
+        kijk(r.cssRules, bron);
+        continue;
+      }
+      const o = r.style?.overflow || r.style?.overflowY;
+      if (!o || !r.selectorText) continue;
+      let raakt = false;
+      try {
+        raakt = document.body.matches(r.selectorText) || document.documentElement.matches(r.selectorText);
+      } catch {
+        // een selector die matches niet kent
+      }
+      if (raakt) uit.push(`${r.selectorText}{${o}}@${bron}`);
+    }
+  };
+  for (const blad of bladen) {
+    let regels = null;
+    try {
+      regels = blad.cssRules;
+    } catch {
+      continue; // een blad van een ander domein
+    }
+    const bron = (blad.href ?? blad.ownerNode?.id ?? blad.ownerNode?.localName ?? "adopted").split("/").pop();
+    kijk(regels, bron);
+  }
+  return uit.join(" | ");
 }
 
 function meldNaSluiten(e) {

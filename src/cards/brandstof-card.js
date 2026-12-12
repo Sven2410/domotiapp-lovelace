@@ -27,6 +27,7 @@
  * staat in de kop van `brandstof-kaart.js`.
  */
 
+import { alleenBedienen } from "../bedienen.js";
 import { DacCard, TONES, escapeHtml, registerCard, registerEditor } from "../base.js";
 import { DacEditor, sel } from "../editor/base.js";
 import { Herkansing, Verbindingswacht, nogNietGereed } from "../herkansing.js";
@@ -42,6 +43,8 @@ const PIJL = { op: "▲", af: "▼", gelijk: "=" };
 
 class BrandstofCard extends DacCard {
   static css = /* css */ `
+    /* Alleen bedienen (bedienen.js, sinds 0.159.0): de zoekbalk op de kaart. */
+    :host([bedienen]) .zoek { display: none !important; }
     :host { display: block; }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -114,6 +117,7 @@ class BrandstofCard extends DacCard {
   }
 
   template() {
+    this.toggleAttribute("bedienen", alleenBedienen(this.config));
     this.toggleAttribute("bare", Boolean(this.config.bare));
     return `<div class="card surface">
         <div class="kop">
@@ -245,6 +249,10 @@ class BrandstofCard extends DacCard {
 }
 
 class BrandstofEditor extends DacEditor {
+  gedeeldeVelden() {
+    return this.metBedienen_();
+  }
+
   defaults() {
     return { grafiek: true, kaart: true };
   }

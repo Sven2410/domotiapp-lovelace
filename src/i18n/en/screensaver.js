@@ -21,4 +21,13 @@ export const SCREENSAVER = {
   "DomotiApp Screensaver": "DomotiApp Screensaver",
   "Na een tijd zonder aanraking een grote klok over het hele scherm, met de datum en het weer. Eén tik en het dashboard staat er weer.":
     "After a while without touch, a large clock over the whole screen, with the date and the weather. One tap and the dashboard is back.",
+
+  // bedienen.js en de kaarten met Alleen bedienen
+  "Alleen bedienen (scherm zonder toetsenbord, zoals een Nest Hub)": "Control only (screen without keyboard, such as a Nest Hub)",
+  "Zonder typen, zoeken, hernoemen en bewerken: alleen tikken, schuiven en kiezen. Op een scherm met Home Assistant Cast staat dit vanzelf aan.":
+    "No typing, searching, renaming or editing: only tapping, sliding and choosing. On a screen with Home Assistant Cast this is on by itself.",
+  "Favorieten en afspeellijsten": "Favourites and playlists",
+  "{algemeen} Hier: de zoekknop opent de favorieten en de afspeellijsten, de kiezers hebben geen zoekveld, en de sleeptimer alleen de snelknoppen.":
+    "{algemeen} Here: the search button opens the favourites and playlists, the pickers have no search field, and the sleep timer only the quick buttons.",
+  "{algemeen} Hier: het potlood om de scenes te bewerken gaat weg.": "{algemeen} Here: the pencil to edit the scenes goes away.",
 };

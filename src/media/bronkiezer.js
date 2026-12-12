@@ -69,6 +69,8 @@ const css = /* css */ `
   .rond .icon { width: 18px; height: 18px; }
 
   .zoek { flex: 0 0 auto; padding: 14px 16px 8px; display: flex; gap: 10px; align-items: center; }
+  /* Alleen bedienen (bedienen.js): geen zoekveld. */
+  :host([bedienen]) .zoek { display: none !important; }
   .zoek .veld {
     flex: 1 1 auto; display: flex; align-items: center; gap: 12px;
     padding: 0 18px; height: 56px; border-radius: var(--dac-radius-pill);
@@ -192,7 +194,7 @@ class BronKiezer extends HTMLElement {
     return this.shadowRoot.querySelector(sel);
   }
 
-  open(hass, entityId, naam) {
+  open(hass, entityId, naam, { alleenBedienen = false } = {}) {
     // Het scherm hangt aan de body en weet dus niet welke kaart hem opende;
     // bij elke opening opnieuw kijken of het dashboard licht of donker is.
     volgThema(this);
@@ -204,8 +206,11 @@ class BronKiezer extends HTMLElement {
     if (this.gebouwd_ && this.taal_ !== taal()) this.disconnectedCallback();
     if (!this.gebouwd_) this.bouw_();
     this.$("input").value = "";
+    // Alleen bedienen (bedienen.js): geen zoekveld, en dus ook geen focus erin.
+    this.toggleAttribute("bedienen", alleenBedienen);
     this.setAttribute("open", "");
     this.teken_();
+    if (alleenBedienen) return;
     // Focus NA deze beurt, en niet nu meteen: `toonBronkiezer` zet de focus
     // daarna op de host (nodig om Escape te vangen) en zou hem hier weer
     // afpakken. Gemeten: de toetsen kwamen wel aan -- isTrusted klopte -- maar
@@ -280,7 +285,7 @@ meldAan("domotiapp-bron-kiezer", BronKiezer);
  * zoekscherm: zes tv-kastjes op een dashboard zouden anders zes volledige
  * schermen in de DOM zetten.
  */
-export function toonBronkiezer(hass, entityId, naam) {
+export function toonBronkiezer(hass, entityId, naam, opties = {}) {
   let scherm = document.querySelector("domotiapp-bron-kiezer");
   if (!scherm) {
     scherm = document.createElement("domotiapp-bron-kiezer");
@@ -288,7 +293,7 @@ export function toonBronkiezer(hass, entityId, naam) {
   }
   // Zonder tabindex vangt het scherm geen Escape voordat er ergens geklikt is.
   scherm.tabIndex = -1;
-  scherm.open(hass, entityId, naam);
+  scherm.open(hass, entityId, naam, opties);
   scherm.focus?.();
   return scherm;
 }

@@ -78,6 +78,12 @@ import { dagBegin } from "./ruimtes-logica.js";
 const APPLE_WACHTWOORD = "https://account.apple.com";
 
 const css = /* css */ `
+  /* Alleen bedienen (bedienen.js, sinds 0.159.0). */
+  :host([bedienen]) [data-doe="naarAgendas"], :host([bedienen]) [data-doe="nieuwInKalender"], :host([bedienen]) [data-doe="weghalen"],
+  :host([bedienen]) [data-doe="wijzigen"], :host([bedienen]) [data-doe="inKalender"], :host([bedienen]) [data-doe="naarToevoegen"],
+  :host([bedienen]) [data-doe="agendaWeg"] {
+    display: none !important;
+  }
   ${themaCss}
   :host {
     ${tokens}
@@ -913,6 +919,8 @@ export function toonAgendaScherm(bron, modus, a = null) {
     document.body.appendChild(scherm);
   }
   scherm.tabIndex = -1;
+  // Alleen bedienen (bedienen.js): kijken en bladeren, niet maken, wijzigen of weghalen.
+  scherm.toggleAttribute("bedienen", Boolean(bron?.alleenBedienen));
   scherm.open(bron, modus, a);
   return scherm;
 }

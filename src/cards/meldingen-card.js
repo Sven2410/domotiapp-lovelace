@@ -46,6 +46,7 @@
  * `soort_aan` in kaarten.py aan de serverkant.
  */
 
+import { alleenBedienen } from "../bedienen.js";
 import { DacCard, INCOMPLETE, TONES, escapeHtml, registerCard, registerEditor } from "../base.js";
 import { DacEditor, section, sel } from "../editor/base.js";
 import { naamVan } from "./stofzuiger-logica.js";
@@ -99,6 +100,8 @@ import { nt, t } from "../taal.js";
 
 class MeldingenCard extends DacCard {
   static css = /* css */ `
+    /* Alleen bedienen (bedienen.js, sinds 0.159.0): het potlood per persoon. */
+    :host([bedienen]) .potlood { display: none !important; }
     :host { display: block; }
     *, *::before, *::after { box-sizing: border-box; }
 
@@ -184,6 +187,7 @@ class MeldingenCard extends DacCard {
   }
 
   template() {
+    this.toggleAttribute("bedienen", alleenBedienen(this.config));
     const c = this.config;
     this.toggleAttribute("bare", Boolean(c.bare));
     const rijen = c.personen
@@ -204,7 +208,10 @@ class MeldingenCard extends DacCard {
       // De hele rij opent de pop-up, niet alleen het potlood: een knop van 34
       // pixels is op een telefoon een klein doel, en er is op deze rij niets
       // anders te doen. Het potlood zegt dát er iets achter zit.
-      this.on(rij, "click", () => toonMeldingenScherm(this, rij.dataset.p));
+      // Alleen bedienen: de pop-up is instellen, en dat hoort er dan niet bij.
+      this.on(rij, "click", () => {
+        if (!alleenBedienen(this.config)) toonMeldingenScherm(this, rij.dataset.p);
+      });
     }
 
     this.herkansing_ = new Herkansing(() => this.luister_());
@@ -700,6 +707,10 @@ class MeldingenCard extends DacCard {
 const voornaam = (naam) => String(naam ?? "").trim().split(/\s+/)[0] ?? "";
 
 class MeldingenEditor extends DacEditor {
+  gedeeldeVelden() {
+    return this.metBedienen_();
+  }
+
   defaults() {
     return { tijd_morgen: "19:30:00", tijd_vandaag: "07:30:00" };
   }
