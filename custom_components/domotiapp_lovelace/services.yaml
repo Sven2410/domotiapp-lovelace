@@ -17,3 +17,19 @@ cast_herstel:
     entity:
       integration: cast
       domain: media_player
+  fields:
+    proef_kanaal:
+      required: false
+      example: true
+      selector:
+        boolean:
+    dashboard_path:
+      required: false
+      example: "dashboard-slaapkamer"
+      selector:
+        text:
+    view_path:
+      required: false
+      example: "slaapkamer"
+      selector:
+        text:
