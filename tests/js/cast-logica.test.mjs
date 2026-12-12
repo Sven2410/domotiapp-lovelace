@@ -123,3 +123,17 @@ describe("moetStoppen", () => {
     assert.equal(C.moetStoppen({ stop: 1 }, "1"), false);
   });
 });
+
+// --- Sinds 0.164.0: de LOAD van de ontvanger meten. NIEUW GEDRAG. ---
+
+describe("meten rond de media-LOAD", () => {
+  it("de eerste twee minuten elke 2 s, daarna weer elke minuut", () => {
+    assert.equal(C.CAF_SNEL_MS, 2000);
+    assert.equal(C.CAF_SNEL_DUUR_MS, 120000);
+    assert.ok(C.CAF_KIJK_MS > C.CAF_SNEL_MS);
+  });
+  it("de mediaevents rond het laden, als sleutels van cast.framework.events.EventType", () => {
+    assert.ok(C.MEDIA_EVENTS.includes("PLAYER_LOAD_COMPLETE") && C.MEDIA_EVENTS.includes("REQUEST_LOAD"));
+    for (const s of C.MEDIA_EVENTS) assert.match(s, /^[A-Z_]+$/);
+  });
+});

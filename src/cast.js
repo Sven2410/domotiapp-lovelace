@@ -34,6 +34,9 @@
 import {
   CAF_EVENTS,
   CAF_KIJK_MS,
+  CAF_SNEL_DUUR_MS,
+  CAF_SNEL_MS,
+  MEDIA_EVENTS,
   LAAG,
   STOP_NA_MS,
   bijVerbergen,
@@ -225,6 +228,46 @@ function kijkCaf(aanleiding) {
 
 const stapel = () => String(new Error().stack ?? "").split("\n").slice(2, 9).join(" | ");
 
+/** De playerManager: elke `load` met de stand ervoor, en de mediaevents rond het laden (sinds 0.164.0). */
+function bewaakSpeler(ctx) {
+  let pm = null;
+  try {
+    pm = ctx.getPlayerManager?.() ?? null;
+  } catch {
+    pm = null;
+  }
+  if (!pm) return;
+  const echt = pm.load;
+  if (typeof echt === "function" && !echt.domotiappBewaakt) {
+    const omhulsel = function (...args) {
+      const voor = cafStand(cafCtx());
+      proef({
+        soort: "caf_aanroep",
+        naam: "load",
+        eerste: String(args[0]?.media?.contentId ?? "").slice(0, 120),
+        titel: String(args[0]?.media?.metadata?.title ?? "").slice(0, 80),
+        hast_voor: voor?.hast ?? null,
+        tijd: new Date().toISOString(),
+      });
+      for (const ms of [300, 1500, 5000]) setTimeout(() => kijkCaf(`na load ${ms}`), ms);
+      return echt.apply(this, args);
+    };
+    omhulsel.domotiappBewaakt = true;
+    pm.load = omhulsel;
+  }
+  const soorten = window.cast?.framework?.events?.EventType ?? {};
+  for (const sleutel of MEDIA_EVENTS) {
+    try {
+      pm.addEventListener?.(soorten[sleutel] ?? sleutel, () => {
+        proef({ soort: "caf_media", type: sleutel, hast: cafStand(cafCtx())?.hast ?? null, tijd: new Date().toISOString() });
+        setTimeout(() => kijkCaf(`na ${sleutel}`), 500);
+      });
+    } catch {
+      // een type dat deze versie van Cast niet kent
+    }
+  }
+}
+
 function bewaakCaf() {
   const ctx = cafCtx();
   if (!ctx) return;
@@ -248,7 +291,11 @@ function bewaakCaf() {
       // een type dat deze versie van Cast niet kent
     }
   }
+  bewaakSpeler(ctx);
   setInterval(() => kijkCaf("minuut"), CAF_KIJK_MS);
+  // De eerste twee minuten vaker: daar verdween hast op de Hub (sinds 0.164.0).
+  const snel = setInterval(() => kijkCaf("snel"), CAF_SNEL_MS);
+  setTimeout(() => clearInterval(snel), CAF_SNEL_DUUR_MS);
   // Eerst als de verbinding met Home Assistant er is; meldStart wacht daar ook op.
   const eerste = (poging = 0) => (hassNu()?.connection ? kijkCaf("start") : poging < 60 && setTimeout(() => eerste(poging + 1), 1000));
   eerste();
