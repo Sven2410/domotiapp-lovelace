@@ -10,6 +10,7 @@
  * __CARD_VERSION__ wordt bij het bundelen vervangen door de version uit
  * manifest.json. Er staat dus geen versienummer in deze bron (SPEC 1.1).
  */
+import { alleenBedienen } from "../bedienen.js";
 import { LitElement, css, html, nothing } from "lit";
 
 import { resolve } from "../icons.js";
@@ -36,7 +37,7 @@ import { nt, t } from "../taal.js";
 const VERSION = __CARD_VERSION__;
 
 /** Sleutels die de kaart zelf kent. */
-const EIGEN_SLEUTELS = ["type", "entity", "name_overrides", "bare"];
+const EIGEN_SLEUTELS = ["type", "entity", "name_overrides", "bare", "alleen_bedienen"];
 
 /** De toestanden waarin de kaart kan staan. */
 const LADEN = "laden";
@@ -555,7 +556,9 @@ class DomotiappSceneCard extends MetThema(LitElement) {
               `,
             )}
           </div>
-          <span class="scheiding"></span>
+          ${alleenBedienen(this._config)
+            ? nothing
+            : html`<span class="scheiding"></span>
           <button
             type="button"
             class="chip potlood"
@@ -565,7 +568,7 @@ class DomotiappSceneCard extends MetThema(LitElement) {
             @click=${this._bewerk}
           >
             ${this._icoon(PENCIL_ICON)}
-          </button>
+          </button>`}
         </div>
         ${leeg
           ? html`<div class="mededeling">${t("Deze lichtgroep bevat geen lampen.")}</div>`

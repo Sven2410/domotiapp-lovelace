@@ -33,6 +33,7 @@
  * zelf toetst welke lampen er mogen; zie de kop van `const.py` daar.
  */
 
+import { alleenBedienen } from "../bedienen.js";
 import { DacCard, INCOMPLETE, TONES, escapeHtml, registerCard, registerEditor } from "../base.js";
 import { DacEditor, sel } from "../editor/base.js";
 import { resolve } from "../icons.js";
@@ -65,6 +66,8 @@ const COMMANDO = "domotiapp_lovelace/automatisering";
 
 class AutomatiseringCard extends DacCard {
   static css = /* css */ `
+    /* Alleen bedienen (bedienen.js, sinds 0.159.0): +, verwijderen, en een regel openen om te bewerken. */
+    :host([bedienen]) .plus, :host([bedienen]) .weg { display: none !important; }
     :host { display: block; }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -195,6 +198,7 @@ class AutomatiseringCard extends DacCard {
   }
 
   template() {
+    this.toggleAttribute("bedienen", alleenBedienen(this.config));
     this.toggleAttribute("bare", Boolean(this.config.bare));
     const plus = (groep, label) =>
       `<button class="plus" type="button" data-groep="${groep}" aria-label="${escapeHtml(label)}">${resolve("plus")}</button>`;
@@ -257,6 +261,7 @@ class AutomatiseringCard extends DacCard {
     for (const lijst of this.$$(".lijst")) this.on(lijst, "click", (e) => this.tikOpLijst_(e));
     const windRij = this.$(".wind");
     const openWind = () => {
+      if (alleenBedienen(this.config)) return;
       if (this.stand_?.wind) toonWindScherm(this, this.stand_.wind);
     };
     this.on(windRij, "click", openWind);
@@ -307,6 +312,8 @@ class AutomatiseringCard extends DacCard {
   }
 
   tikOpLijst_(e) {
+    // Alleen bedienen: een regel openen is bewerken.
+    if (alleenBedienen(this.config)) return;
     const rij = e.target.closest(".rij");
     if (!rij) return;
     if (rij.dataset.favoriet) {
@@ -500,6 +507,10 @@ class AutomatiseringCard extends DacCard {
  * en die komt nooit in de YAML terecht. In de YAML staat `lampen: [{entity, name}]`.
  */
 class AutomatiseringEditor extends DacEditor {
+  gedeeldeVelden() {
+    return this.metBedienen_();
+  }
+
   defaults() {
     return { vakantie: true, favorieten: true };
   }

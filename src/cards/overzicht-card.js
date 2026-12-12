@@ -33,6 +33,7 @@
  * als de favorieten hoger zijn dan het overzicht: anders loopt dat vlak een halve rij voor het eind van de kaart dood.
  */
 
+import { alleenBedienen } from "../bedienen.js";
 import { DacCard, TONES, escapeHtml, registerCard, registerEditor, toneValue } from "../base.js";
 import { DacEditor, section, sel } from "../editor/base.js";
 import { attrsOf, fmtNumber, isDead, localizeState, moreInfo, nameOf, stateOf } from "../ha.js";
@@ -75,6 +76,8 @@ const voornaam = (naam) => String(naam ?? "").trim().split(/\s+/)[0] ?? "";
 
 class OverzichtCard extends DacCard {
   static css = /* css */ `
+    /* Alleen bedienen (bedienen.js, sinds 0.159.0): Agenda's en + Afspraak; in het agendascherm wijzigen, verwijderen en toevoegen. */
+    :host([bedienen]) [data-doe="agendas"], :host([bedienen]) [data-doe="nieuw"] { display: none !important; }
     :host { display: block; container-type: inline-size; }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -226,6 +229,7 @@ class OverzichtCard extends DacCard {
   }
 
   template() {
+    this.toggleAttribute("bedienen", alleenBedienen(this.config));
     const c = this.config;
     const z = zichtbaar(c);
     const verborgen = (aan) => (aan ? "" : " hidden");
@@ -427,6 +431,7 @@ class OverzichtCard extends DacCard {
           (id) => this.hass?.entities?.[id]?.platform ?? null
         ).map((x) => ({ ...x, kleur: TONES[x.toon] })),
       toevoegen: this.config.agenda_toevoegen,
+      alleenBedienen: alleenBedienen(this.config),
     };
   }
 
@@ -594,6 +599,10 @@ class OverzichtCard extends DacCard {
 }
 
 class OverzichtEditor extends DacEditor {
+  gedeeldeVelden() {
+    return this.metBedienen_();
+  }
+
   defaults() {
     return {
       favorieten: false,

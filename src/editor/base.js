@@ -20,6 +20,7 @@
 import "./icon-picker.js";
 import "./tone-picker.js";
 import { nt, t } from "../taal.js";
+import { BEDIENEN_HELPER, BEDIENEN_LABEL, BEDIENEN_VELD } from "../bedienen.js";
 
 /** Selector shorthands, so a card's schema reads as a list of fields. */
 export const sel = {
@@ -99,6 +100,7 @@ export const section = (title, icon, schema, expanded = false) => ({
 const GEDEELD = [{ name: "bare", selector: sel.bool() }];
 
 const GEDEELDE_HELPERS = {
+  alleen_bedienen: BEDIENEN_HELPER,
   bare: nt("Haalt de vulling en de schaduw onder de kaart weg. De rand blijft staan, zodat de kaart nog een vorm heeft op een dashboard zonder vlakken."),
 };
 
@@ -163,6 +165,14 @@ export class DacEditor extends HTMLElement {
    */
   gedeeldeVelden() {
     return GEDEELD;
+  }
+
+  /**
+   * De gedeelde velden met het vinkje Alleen bedienen ervoor (sinds 0.159.0, zie bedienen.js). Alleen voor een kaart die iets
+   * te typen of te bewerken heeft: `gedeeldeVelden() { return this.metBedienen_(); }`.
+   */
+  metBedienen_() {
+    return [BEDIENEN_VELD, ...GEDEELD];
   }
 
   /** Wat het formulier werkelijk krijgt. */
@@ -372,4 +382,5 @@ export const LABELS = {
   color: nt("Kleur"),
   date_format: nt("Datumnotatie"),
   bare: nt("Achtergrond weglaten"),
+  alleen_bedienen: BEDIENEN_LABEL,
 };

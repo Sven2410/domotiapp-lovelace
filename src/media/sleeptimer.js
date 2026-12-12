@@ -103,6 +103,7 @@ const css = /* css */ `
   @media (hover: hover) { .snel button:hover { border-color: var(--dac-border-hi); } }
 
   label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--dac-ink-2); }
+  label[hidden] { display: none; }
   .veld { display: flex; align-items: center; gap: 8px; }
   input {
     flex: 1 1 auto; min-width: 0; padding: 11px 12px;
@@ -239,7 +240,7 @@ class SleepTimer extends HTMLElement {
 
   /* --------------------------------------------------------------- openen */
 
-  async open(hass, entityId, naam) {
+  async open(hass, entityId, naam, { alleenBedienen = false } = {}) {
     // Het scherm hangt aan de body en weet dus niet welke kaart hem opende;
     // bij elke opening opnieuw kijken of het dashboard licht of donker is.
     volgThema(this);
@@ -250,6 +251,9 @@ class SleepTimer extends HTMLElement {
     this.$(".min").value = String(SNELKEUZES[1]);
     this.$(".fade").value = String(FADE_STANDAARD);
     this.markeer_();
+    // Alleen bedienen (bedienen.js): alleen de snelknoppen, geen velden om te typen.
+    this.bedienen_ = alleenBedienen;
+    for (const veld of this.shadowRoot.querySelectorAll(".instel label")) veld.hidden = alleenBedienen;
     this.setAttribute("open", "");
     this.tabIndex = -1;
     this.focus?.();
@@ -257,7 +261,7 @@ class SleepTimer extends HTMLElement {
     await this.haalStand_();
     // Pas na de stand: loopt er al een, dan hoort de cursor niet in een veld te
     // staan dat niemand kan zien.
-    if (!this.hasAttribute("loopt")) setTimeout(() => this.$(".min")?.focus(), 60);
+    if (!this.hasAttribute("loopt") && !this.bedienen_) setTimeout(() => this.$(".min")?.focus(), 60);
   }
 
   dicht_() {
@@ -332,7 +336,7 @@ class SleepTimer extends HTMLElement {
       this.$(".doe").textContent = t("Starten");
       clearInterval(this.tik_);
       this.tik_ = null;
-      setTimeout(() => this.$(".min")?.focus(), 40);
+      if (!this.bedienen_) setTimeout(() => this.$(".min")?.focus(), 40);
       return;
     }
 
@@ -387,12 +391,12 @@ meldAan("domotiapp-sleeptimer", SleepTimer);
  * Eén scherm voor de hele pagina, net als bij de andere schermen van deze
  * familie.
  */
-export function toonSleepTimer(hass, entityId, naam) {
+export function toonSleepTimer(hass, entityId, naam, opties = {}) {
   let scherm = document.querySelector("domotiapp-sleeptimer");
   if (!scherm) {
     scherm = document.createElement("domotiapp-sleeptimer");
     document.body.appendChild(scherm);
   }
-  scherm.open(hass, entityId, naam ?? nameOf(hass, entityId));
+  scherm.open(hass, entityId, naam ?? nameOf(hass, entityId), opties);
   return scherm;
 }

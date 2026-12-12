@@ -88,6 +88,7 @@ import { toonZoekscherm } from "../media/zoekscherm.js";
 import { toonBronkiezer } from "../media/bronkiezer.js";
 import { toonSpelerKiezer } from "../media/spelerkiezer.js";
 import { toonSleepTimer } from "../media/sleeptimer.js";
+import { BEDIENEN_HELPER, BEDIENEN_LABEL, BEDIENEN_VELD, alleenBedienen } from "../bedienen.js";
 import { meetRaster, volgRaster } from "../rasterhoogte.js";
 import { nt, t, tn } from "../taal.js";
 
@@ -502,7 +503,7 @@ class MediaCard extends DacCard {
       case "bron":
         // Het bronscherm hangt aan document.body, net als het zoekscherm --
         // zie de kop van bronkiezer.js voor waarom dat moet.
-        return toonBronkiezer(this.hass, id, nameOf(this.hass, id, this.config.name));
+        return toonBronkiezer(this.hass, id, nameOf(this.hass, id, this.config.name), { alleenBedienen: alleenBedienen(this.config) });
       case "prev":
         return roep("media_previous_track");
       case "next":
@@ -544,18 +545,19 @@ class MediaCard extends DacCard {
         );
       case "speler": {
         const lijst = this.spelers_();
-        return toonSpelerKiezer(this.hass, lijst, id, (keuze) => this.kiesSpeler_(keuze));
+        return toonSpelerKiezer(this.hass, lijst, id, (keuze) => this.kiesSpeler_(keuze), { alleenBedienen: alleenBedienen(this.config) });
       }
       case "sleep":
         // De timer loopt op de speler die je HOORT. Bij een groep is dat de
         // hoofdspeler, en dat is dezelfde entiteit waar de rest van deze kaart
         // ook op werkt.
-        return toonSleepTimer(this.hass, id, nameOf(this.hass, id, this.config.name));
+        return toonSleepTimer(this.hass, id, nameOf(this.hass, id, this.config.name), { alleenBedienen: alleenBedienen(this.config) });
       case "search":
         // Eén knop, één scherm: zoeken bovenaan, de speakers onderin.
         return toonZoekscherm(this.hass, id, nameOf(this.hass, id, this.config.name), {
           radioModus: this.config.radio_mode === true,
           speakers: this.groepsSpelers_(),
+          alleenBedienen: alleenBedienen(this.config),
         });
       default:
         return undefined;
@@ -746,7 +748,11 @@ class MediaCard extends DacCard {
             sleep: this.config.sleep_timer === true,
           });
     box.hidden = !soorten.length;
-    const sig = soorten.join(",");
+    // Alleen bedienen (bedienen.js): de zoekknop opent de favorieten en de afspeellijsten, zonder zoekveld.
+    const bedienen = alleenBedienen(this.config);
+    const knopVan = (soort) =>
+      soort === "search" && bedienen ? { icon: "star", label: nt("Favorieten en afspeellijsten") } : KNOPPEN[soort];
+    const sig = soorten.join(",") + (bedienen ? "|bedienen" : "");
     if (box.dataset.sig !== sig) {
       box.dataset.sig = sig;
       box.innerHTML = soorten
@@ -755,7 +761,7 @@ class MediaCard extends DacCard {
           // herhalen: instellen links, iets nieuws kiezen rechts.
           `${soort === "search" && i > 0 ? `<span class="rek"></span>` : ""}` +
           `<button class="k" type="button" data-k="${soort}"` +
-          ` aria-label="${t(KNOPPEN[soort].label)}">${resolve(KNOPPEN[soort].icon)}</button>`
+          ` aria-label="${t(knopVan(soort).label)}">${resolve(knopVan(soort).icon)}</button>`
         )
         .join("");
     }
@@ -890,6 +896,7 @@ class MediaEditor extends DacEditor {
       },
       { name: "show_search", selector: sel.bool() },
       { name: "sleep_timer", selector: sel.bool() },
+      BEDIENEN_VELD,
       { name: "icon_tap_action", selector: sel.action("toggle") },
       { name: "icon_hold_action", selector: sel.action("more-info") },
       { name: "tap_action", selector: sel.action("more-info") },
@@ -914,6 +921,7 @@ class MediaEditor extends DacEditor {
         speakers: t("Speakers om mee te groeperen"),
         show_search: t("Zoeken en groeperen tonen"),
         sleep_timer: t("Sleeptimer tonen"),
+        alleen_bedienen: t(BEDIENEN_LABEL),
         icon_tap_action: t("Tikken op het icoon"),
         icon_hold_action: t("Vasthouden op het icoon"),
         tap_action: t("Tikken op de kaart"),
@@ -945,6 +953,8 @@ class MediaEditor extends DacEditor {
       return t("Zoals Spotify: is het gekozen nummer klaar, dan zoekt Music Assistant er zelf muziek bij in plaats van te stoppen. Staat dit uit, dan kan het nog steeds per keer via het menu bij een treffer.");
     if (s.name === "show_source")
       return t("Voor een tv-ontvanger of een versterker met ingangen: een knop met de zender die nu aanstaat, die een zoekbaar overzicht opent. Kan de speler geen bron kiezen, dan verschijnt hij niet.");
+    if (s.name === "alleen_bedienen")
+      return t("{algemeen} Hier: de zoekknop opent de favorieten en de afspeellijsten, de kiezers hebben geen zoekveld, en de sleeptimer alleen de snelknoppen.", { algemeen: t(BEDIENEN_HELPER) });
     if (s.name === "show_search")
       return t("De zoekknop opent Music Assistant over het hele scherm. Alleen bij een speler van Music Assistant; groeperen komt erbij als de speler dat aankan.");
     return undefined;

@@ -24,6 +24,7 @@
  * De tijd is die van Home Assistant, niet die van het toestel (src/wandklok.js).
  */
 
+import { alleenBedienen } from "../bedienen.js";
 import { DacCard, TONES, escapeHtml, registerCard, registerEditor } from "../base.js";
 import { DacEditor, sel } from "../editor/base.js";
 import { nameOf } from "../ha.js";
@@ -40,6 +41,8 @@ import { dagBegin, plusDagen } from "./ruimtes-logica.js";
 
 class AgendaCard extends DacCard {
   static css = /* css */ `
+    /* Alleen bedienen (bedienen.js, sinds 0.159.0): Agenda's en + Afspraak; in het agendascherm wijzigen, verwijderen en toevoegen. */
+    :host([bedienen]) [data-doe="agendas"], :host([bedienen]) [data-doe="nieuw"] { display: none !important; }
     :host { display: block; }
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -101,6 +104,7 @@ class AgendaCard extends DacCard {
   }
 
   template() {
+    this.toggleAttribute("bedienen", alleenBedienen(this.config));
     const c = this.config;
     this.toggleAttribute("bare", Boolean(c.bare));
     return `<div class="card surface">
@@ -234,7 +238,7 @@ class AgendaCard extends DacCard {
 
   /** Wat het scherm van deze kaart wil weten. */
   bron_() {
-    return { hass: () => this.hass, agendas: () => this.info_(), toevoegen: this.config.toevoegen };
+    return { hass: () => this.hass, agendas: () => this.info_(), toevoegen: this.config.toevoegen, alleenBedienen: alleenBedienen(this.config) };
   }
 
   doe_(wat) {
@@ -302,6 +306,10 @@ class AgendaCard extends DacCard {
 }
 
 class AgendaEditor extends DacEditor {
+  gedeeldeVelden() {
+    return this.metBedienen_();
+  }
+
   defaults() {
     return { dagen: DAGEN_STANDAARD, toevoegen: true };
   }

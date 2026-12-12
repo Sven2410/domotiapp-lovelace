@@ -275,7 +275,7 @@ class SpelerKiezer extends HTMLElement {
     return this.hass_;
   }
 
-  open(hass, lijst, huidig, opKeuze) {
+  open(hass, lijst, huidig, opKeuze, { alleenBedienen = false } = {}) {
     // Het scherm hangt aan de body en weet dus niet welke kaart hem opende;
     // bij elke opening opnieuw kijken of het dashboard licht of donker is.
     volgThema(this);
@@ -289,7 +289,8 @@ class SpelerKiezer extends HTMLElement {
     if (!this.gebouwd_) this.bouw_();
     this.$("input").value = "";
     // Zoeken heeft pas zin als er meer namen zijn dan je in één blik ziet.
-    this.$(".zoek").hidden = this.lijst_.length < 8;
+    // Alleen bedienen (bedienen.js): nooit een zoekveld.
+    this.$(".zoek").hidden = alleenBedienen || this.lijst_.length < 8;
     this.setAttribute("open", "");
     this.teken_();
     if (!this.$(".zoek").hidden) setTimeout(() => this.$("input")?.focus(), 60);
@@ -386,7 +387,7 @@ meldAan("domotiapp-speler-kiezer", SpelerKiezer);
  * zoekscherm en de bronkiezer: zes mediakaarten op een dashboard zouden anders
  * zes volledige schermen in de DOM zetten.
  */
-export function toonSpelerKiezer(hass, lijst, huidig, opKeuze) {
+export function toonSpelerKiezer(hass, lijst, huidig, opKeuze, opties = {}) {
   let scherm = document.querySelector("domotiapp-speler-kiezer");
   if (!scherm) {
     scherm = document.createElement("domotiapp-speler-kiezer");
@@ -394,7 +395,7 @@ export function toonSpelerKiezer(hass, lijst, huidig, opKeuze) {
   }
   // Zonder tabindex vangt het scherm geen Escape voordat er ergens geklikt is.
   scherm.tabIndex = -1;
-  scherm.open(hass, lijst, huidig, opKeuze);
+  scherm.open(hass, lijst, huidig, opKeuze, opties);
   scherm.focus?.();
   return scherm;
 }
