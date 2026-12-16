@@ -25,6 +25,12 @@ export const meldVraagAan = (fn) => {
   vragen = fn;
 };
 
+/**
+ * Stel de vraag en geef `true` bij ja. Zonder vraagscherm (alleen buiten de
+ * bundel) is het antwoord nee: niets doen is dan veiliger dan doorgaan.
+ */
+export const bevestig = (vraag) => (vragen ? vragen(vraag) : Promise.resolve(false));
+
 /* ------------------------------------------------------------------ state */
 
 export const domainOf = (entityId) => String(entityId ?? "").split(".")[0];
