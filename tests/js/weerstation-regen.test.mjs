@@ -70,3 +70,18 @@ test("vandaag begint om middernacht in de tijdzone van Home Assistant", () => {
   // Om 00:30 in Amsterdam is het in UTC nog gisteren.
   assert.equal(new Date(vandaagVan(Date.parse("2026-12-16T23:30:00Z"), "Europe/Amsterdam")).toISOString(), "2026-12-16T23:00:00.000Z");
 });
+
+// NIEUW GEDRAG (0.168.1): de laatste kleine tegel staat niet meer alleen links met een gat ernaast.
+test("de laatste kleine tegel vult zijn rij", async () => {
+  const { laatsteSpan } = await import("../../src/cards/weerstation-logica.js");
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => laatsteSpan(n)), [
+    { span2: 2, span4: 4 },
+    { span2: 1, span4: 3 },
+    { span2: 2, span4: 2 },
+    { span2: 1, span4: 1 },
+    { span2: 2, span4: 4 },
+    { span2: 1, span4: 3 },
+    { span2: 2, span4: 2 },
+    { span2: 1, span4: 1 },
+  ]);
+});

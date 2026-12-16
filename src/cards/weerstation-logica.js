@@ -283,6 +283,15 @@ export function regenPerPeriode(punten, nu, tz) {
   return uit;
 }
 
+/**
+ * Hoeveel kolommen de laatste kleine tegel beslaat, zodat er geen gat naast staat (sinds 0.168.1). De eigenaar, met een
+ * schermafdruk van Zonsondergang alleen links op de laatste rij: "dat dat 1 vak is namelijk en links staat". Bij twee
+ * kolommen vult hij bij een oneven aantal de rij; bij vier vult hij wat er op zijn rij overblijft.
+ */
+export function laatsteSpan(n) {
+  return { span2: n % 2 ? 2 : 1, span4: n % 4 ? 5 - (n % 4) : 1 };
+}
+
 /** Een hoeveelheid regen als tekst: "2,4 mm". */
 export const regenTekst = (n, eenheid = "mm") => (n == null ? null : `${fmt(n, 1)}${eenheid ? ` ${eenheid}` : ""}`);
 
