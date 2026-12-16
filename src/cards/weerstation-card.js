@@ -25,8 +25,14 @@ import {
   WEERSTATIONS,
   WIND_EENHEDEN,
   ZON,
+  REGEN_PERIODES,
+  REGEN_VENSTER_MS,
   burenVan,
   drukTrend,
+  isRegenteller,
+  regenPerPeriode,
+  regenPunten,
+  regenTekst,
   trendWoord,
   weerRollen,
   weerStand,
@@ -38,6 +44,8 @@ import { nt, t } from "../taal.js";
 /** Elke kwartier de trend opnieuw: de druk verandert niet per minuut. */
 const TREND_ELKE_MS = 900000;
 const TREND_VENSTER_MS = 3 * 3600000;
+/** De geschiedenis van de regenteller: elke vijf minuten opnieuw. Wat er sindsdien bij kwam, komt uit de stand van nu. */
+const REGEN_ELKE_MS = 300000;
 
 class WeerstationCard extends DacCard {
   static css = /* css */ `
@@ -103,6 +111,14 @@ class WeerstationCard extends DacCard {
     .kompas circle { fill: none; stroke: currentColor; stroke-width: 1.2; }
     .kompas .naald { fill: var(--dac-accent-hi); transition: transform 300ms ease; transform-origin: 22px 22px; }
 
+    /* Regen per periode (sinds 0.168.0): vandaag bovenaan, daaronder drie of zes vakjes. */
+    .tegel.regenvak { flex-direction: column; align-items: stretch; gap: 8px; }
+    .regen-kop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .perioden { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+    @container (min-width: 620px) { .perioden { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .per { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .per .waarde { font-size: 13px; }
+
     .batterij { font-size: 12.5px; line-height: 1.4; color: var(--dac-warn); }
 
     :focus-visible { outline: 2px solid var(--dac-accent-hi); outline-offset: 2px; }
@@ -162,11 +178,57 @@ class WeerstationCard extends DacCard {
       if (!dood) this.haalTrend_(() => dood);
     };
     const klok = setInterval(haal, TREND_ELKE_MS);
+    this.regenRuw_ = null;
+    const haalRegen = () => {
+      if (!dood) this.haalRegen_(() => dood);
+    };
+    const regenKlok = setInterval(haalRegen, REGEN_ELKE_MS);
     this.teardown_.push(() => {
       dood = true;
       clearInterval(klok);
+      clearInterval(regenKlok);
     });
     haal();
+    haalRegen();
+  }
+
+  /** De geschiedenis van de regenteller, voor de regen per periode. Alleen als de neerslag een teller is. */
+  async haalRegen_(isDood) {
+    const id = this.rollen_().neerslag;
+    if (!id || !isRegenteller(this.hass?.states?.[id]) || !this.hass?.connection) return;
+    const nu = Date.now();
+    try {
+      const uit = await this.hass.connection.sendMessagePromise({
+        type: "history/history_during_period",
+        start_time: new Date(nu - REGEN_VENSTER_MS).toISOString(),
+        end_time: new Date(nu).toISOString(),
+        entity_ids: [id],
+        minimal_response: true,
+        no_attributes: true,
+      });
+      if (isDood()) return;
+      this.regenRuw_ = { id, punten: uit?.[id] ?? [] };
+      this.paint();
+    } catch {
+      // Geen recorder of net na een herstart: dan staat er nog geen getal, en over vijf minuten misschien wel.
+    }
+  }
+
+  /** De tegel met de regen van vandaag en per periode. */
+  regenVak_(id, st) {
+    const ruw = this.regenRuw_?.id === id ? this.regenRuw_.punten : null;
+    const eenheid = String(st?.attributes?.unit_of_measurement ?? "mm");
+    const per = ruw ? regenPerPeriode(regenPunten(ruw, st), Date.now(), this.hass?.config?.time_zone) : {};
+    const tekst = (n) => escapeHtml(regenTekst(n, eenheid) ?? "–");
+    return `<div class="tegel breed regenvak" role="button" tabindex="0" data-id="${escapeHtml(id)}">
+        <span class="regen-kop">
+          <span class="wat">${escapeHtml(t("Neerslag vandaag"))}</span>
+          <span class="waarde">${tekst(per.vandaag)}</span>
+        </span>
+        <span class="perioden">${REGEN_PERIODES.map(
+          (p) => `<span class="per"><span class="wat">${escapeHtml(t(p.label))}</span><span class="waarde">${tekst(per[p.sleutel])}</span></span>`
+        ).join("")}</span>
+      </div>`;
   }
 
   /**
@@ -236,7 +298,9 @@ class WeerstationCard extends DacCard {
     };
     return [
       wind,
-      tegel(r.neerslag, t("Neerslag"), s.neerslag),
+      s.neerslag != null && isRegenteller(this.hass?.states?.[r.neerslag])
+        ? this.regenVak_(r.neerslag, this.hass.states[r.neerslag])
+        : tegel(r.neerslag, t("Neerslag"), s.neerslag),
       tegel(r.uv, t("UV-index"), s.uv, uvExtra),
       tegel(r.licht, t("Lichtsterkte"), s.licht),
       tegel(r.druk, t("Luchtdruk"), s.druk, trend ? escapeHtml(trend) : ""),

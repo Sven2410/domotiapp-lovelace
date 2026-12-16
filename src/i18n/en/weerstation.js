@@ -19,6 +19,11 @@ export const WEERSTATION = {
   "stijgend": "rising",
   "dalend": "falling",
   "gelijk": "steady",
+  "3 uur": "3 hours",
+  "12 uur": "12 hours",
+  "24 uur": "24 hours",
+  "3 dagen": "3 days",
+  "7 dagen": "7 days",
 
   // weerstation-card.js
   "Kies de temperatuursensor van het weerstation.": "Choose the temperature sensor of the weather station.",
@@ -26,6 +31,7 @@ export const WEERSTATION = {
   "Windstoten {waarde}": "Gusts {waarde}",
   "Wind": "Wind",
   "Neerslag": "Precipitation",
+  "Neerslag vandaag": "Precipitation today",
   "UV-index": "UV index",
   "Lichtsterkte": "Light level",
   "Vochtigheid {waarde}": "Humidity {waarde}",
