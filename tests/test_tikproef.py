@@ -136,3 +136,64 @@ async def test_verbonden_in_de_opstart_komt_na_de_start_nog_een_keer(
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3 * NAZEND_NA_START_S))
     await hass.async_block_till_done()
     assert [e.data.get("nagezonden", False) for e in gezien[3:]] == [False]
+
+
+async def test_geen_nagezonden_als_de_pagina_daarna_stopte_of_verborgen_was(
+    hass: HomeAssistant, hass_ws_client, hass_read_only_access_token: str
+) -> None:
+    """NIEUW GEDRAG (0.169.0): de nagezonden `verbonden` vervalt als dezelfde pagina daarna verborgen, gestopt of weg is.
+
+    Bij de eigenaar thuis kwam hij om 22:23:01, terwijl de pagina om 22:22:47 al gestopt en weg was. Ook geen nagezonden
+    voor een pagina die bij `verbonden` zelf al zegt dat hij verborgen is, of waarvan de verbinding gesloten is.
+    """
+    from datetime import timedelta
+
+    from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+    from homeassistant.core import CoreState
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.domotiapp_lovelace.tikproef import NAZEND_NA_START_S
+
+    await zet_integratie_op(hass)
+    gezien = []
+    hass.bus.async_listen(EVENT_CAST, gezien.append)
+    gestopt = await hass_ws_client(hass, hass_read_only_access_token)
+    verborgen = await hass_ws_client(hass, hass_read_only_access_token)
+    weg = await hass_ws_client(hass, hass_read_only_access_token)
+    blijft = await hass_ws_client(hass, hass_read_only_access_token)
+    hass.set_state(CoreState.starting)
+
+    async def stuur(client, stand, **extra) -> None:
+        await client.send_json_auto_id({"type": f"{DOMAIN}/cast", "stand": stand, "pad": "/p", **extra})
+        assert (await client.receive_json())["success"] is True
+
+    await stuur(gestopt, "verbonden")
+    await stuur(gestopt, "gestopt")
+    await stuur(verborgen, "verbonden", zichtbaarheid="hidden")
+    await stuur(weg, "verbonden")
+    await weg.close()
+    await stuur(blijft, "verbonden")
+    await hass.async_block_till_done()
+
+    hass.set_state(CoreState.running)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    voor = len(gezien)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=NAZEND_NA_START_S + 1))
+    await hass.async_block_till_done()
+    na = [e.data for e in gezien[voor:]]
+    assert na == [{"stand": "verbonden", "pad": "/p", "nagezonden": True}], na
+
+
+async def test_gestopt_zegt_waarom(hass: HomeAssistant, hass_ws_client, hass_read_only_access_token: str) -> None:
+    """NIEUW GEDRAG (0.169.0): `gestopt` met `reden: verborgen` of `bevroren` als de pagina zichzelf stopte."""
+    await zet_integratie_op(hass)
+    gezien = []
+    hass.bus.async_listen(EVENT_CAST, gezien.append)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    for reden in ("verborgen", "bevroren", "herstel"):
+        await client.send_json_auto_id({"type": f"{DOMAIN}/cast", "stand": "gestopt", "pad": "/p", "reden": reden})
+        assert (await client.receive_json())["success"] is True
+    await hass.async_block_till_done()
+    assert [e.data["reden"] for e in gezien] == ["verborgen", "bevroren", "herstel"]

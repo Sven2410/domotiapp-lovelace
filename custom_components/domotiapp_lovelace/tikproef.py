@@ -39,6 +39,11 @@ CAST_STANDEN = ("zichtbaar", "verborgen", "weg", "gestopt", "start", "verbonden"
 # dezelfde tel vuurt, is er vóór de wait_for_trigger.
 NAZEND_NA_START_S = 10
 MAX_NAZENDEN = 10
+# Sinds 0.169.0: meldt dezelfde pagina (dezelfde verbinding) daarna dat hij verborgen, gestopt of weg is, dan gaat de
+# nagezonden niet meer. Bij de eigenaar thuis (16 december 2026, 22:22) kwam hij 14 s nadat de pagina zichzelf gestopt
+# had, en dan had een automatisering gedacht dat het dashboard er nog stond. Een pagina die bij `verbonden` zelf al
+# zegt dat hij verborgen is, krijgt er ook geen.
+NAZEND_VERVALT_BIJ = ("verborgen", "gestopt", "weg")
 DATA_NAZENDEN = "cast_nazenden"
 DATA_WS = "tikproef_ws"
 DATA_TEL = "tikproef_tel"
@@ -85,7 +90,8 @@ def ws_tikproef(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Optional("zichtbaarheid"): vol.In(("visible", "hidden", "prerender")),
         vol.Optional("weggegooid"): bool,
         # Sinds 0.163.0, bij `gestopt`: waarom. `herstel` is op verzoek van cast_herstel.
-        vol.Optional("reden"): vol.In(("herstel",)),
+        # Sinds 0.169.0 ook `verborgen` (10 s verborgen) en `bevroren` (freeze): de pagina stopte zichzelf.
+        vol.Optional("reden"): vol.In(("herstel", "verborgen", "bevroren")),
     }
 )
 @callback
@@ -95,24 +101,49 @@ def ws_cast(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     for sleutel in ("zichtbaarheid", "weggegooid", "reden"):
         if sleutel in msg:
             data[sleutel] = msg[sleutel]
-    if _vuur(hass, connection, msg, EVENT_CAST, data) and msg["stand"] == "verbonden" and hass.state is not CoreState.running:
-        _naZenden(hass, data, connection.context(msg))
+    if msg["stand"] in NAZEND_VERVALT_BIJ:
+        _vervalNazenden(hass, connection)
+    if (
+        _vuur(hass, connection, msg, EVENT_CAST, data)
+        and msg["stand"] == "verbonden"
+        and msg.get("zichtbaarheid", "visible") == "visible"
+        and hass.state is not CoreState.running
+    ):
+        _naZenden(hass, data, connection, connection.context(msg))
+
+
+def _dicht(connection: websocket_api.ActiveConnection) -> bool:
+    """Is de verbinding al gesloten? Een pagina die wegging zonder iets te zeggen, krijgt dan ook geen nagezonden.
+
+    `async_handle_close` van Home Assistant zet `send_message` dan op `_connect_closed_error`; er is geen openbare vlag.
+    `test_tikproef.py` toetst het tegen de echte websocket.
+    """
+    dicht = getattr(connection, "_connect_closed_error", None)
+    return dicht is not None and connection.send_message == dicht
 
 
 @callback
-def _naZenden(hass: HomeAssistant, data: dict, context) -> None:
+def _vervalNazenden(hass: HomeAssistant, connection: websocket_api.ActiveConnection) -> None:
+    wachtrij = hass.data.get(DOMAIN, {}).get(DATA_NAZENDEN)
+    if wachtrij:
+        wachtrij[:] = [x for x in wachtrij if x[2] is not connection]
+
+
+@callback
+def _naZenden(hass: HomeAssistant, data: dict, connection: websocket_api.ActiveConnection, context) -> None:
     """Een `verbonden` uit de opstart nog een keer, NAZEND_NA_START_S na de start (zie CAST_STANDEN)."""
     wachtrij = hass.data[DOMAIN].setdefault(DATA_NAZENDEN, [])
     if len(wachtrij) >= MAX_NAZENDEN:
         return
-    wachtrij.append(({**data, "nagezonden": True}, context))
+    wachtrij.append(({**data, "nagezonden": True}, context, connection))
     if len(wachtrij) > 1:
         return
 
     @callback
     def zend(_nu=None) -> None:
-        for gegevens, ctx in hass.data[DOMAIN].pop(DATA_NAZENDEN, []):
-            hass.bus.async_fire(EVENT_CAST, gegevens, context=ctx)
+        for gegevens, ctx, verbinding in hass.data[DOMAIN].pop(DATA_NAZENDEN, []):
+            if not _dicht(verbinding):
+                hass.bus.async_fire(EVENT_CAST, gegevens, context=ctx)
 
     @callback
     def gestart(_hass: HomeAssistant) -> None:

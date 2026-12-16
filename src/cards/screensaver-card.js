@@ -12,8 +12,9 @@
  * nacht_van: "22:00"         # optioneel: een venster waarin hij dimmer is...
  * nacht_tot: "07:00"
  * nacht_entiteit: input_boolean.slaapstand   # ...of een entiteit (aan is nacht); die gaat voor
+ * nacht_als: aan             # sinds 0.169.0: of `uit`, voor een lamp (de lamp uit is nacht)
  * helderheid: 80             # procent, overdag
- * nacht_helderheid: 35       # procent, 's nachts
+ * nacht_helderheid: 35       # procent, 's nachts (sinds 0.169.0 vanaf 1)
  * alleen_cast: false         # true: alleen op een Cast-scherm (Nest Hub)
  * ```
  *
@@ -24,7 +25,8 @@
  *
  * DE LAAG
  *
- * Hangt aan `document.body` (valkuil 34), over alles heen, zwart. De klok staat op de tijd van Home Assistant (`wandklok.js`),
+ * Hangt aan `document.body` (valkuil 34), over alles heen, pikzwart (`#000`, sinds 0.169.0). 's Nachts alleen een kleinere,
+ * grijze klok, zonder datum en weer (de eigenaar: "Bij google merk je niet dat het scherm aan is"). De klok staat op de tijd van Home Assistant (`wandklok.js`),
  * met de datum en eventueel het weer eronder. Elke minuut schuift alles een paar pixels, tegen inbranden.
  *
  * - **Eén tik sluit hem, en die tik gaat niet door naar de kaart eronder.** De laag vangt `pointerdown` en `touchstart`, en
@@ -61,7 +63,9 @@ const laagCss = /* css */ `
   :host {
     ${tokens}
     position: fixed; inset: 0; z-index: 2147483000;
-    display: block; background: var(--dac-bg);
+    /* Pikzwart, ook overdag (sinds 0.169.0): een LCD laat dan het minst licht door. Met --dac-bg was in een donkere kamer
+       de hele rechthoek van de Hub te zien. */
+    display: block; background: #000;
     font-family: var(--dac-font);
     color: var(--dac-ink);
     -webkit-font-smoothing: antialiased;
@@ -81,16 +85,21 @@ const laagCss = /* css */ `
     transition: transform 2s ease, opacity 2s ease;
   }
   .klok {
-    font-size: min(30vw, 46vh); font-weight: 200; line-height: 1; letter-spacing: -.03em;
+    /* Dik, zoals Google (sinds 0.169.0; was 200). De eigenaar: "En ik wil de letters dik hebben net als google". */
+    font-size: min(30vw, 46vh); font-weight: 500; line-height: 1; letter-spacing: -.02em;
     font-variant-numeric: tabular-nums;
   }
-  .datum { font-size: min(4.2vw, 6.5vh); font-weight: 300; color: var(--dac-ink-2); }
+  .datum { font-size: min(4.2vw, 6.5vh); font-weight: 400; color: var(--dac-ink-2); }
   .weer {
     display: flex; align-items: center; gap: .4em;
-    font-size: min(3.6vw, 5.6vh); font-weight: 300; color: var(--dac-ink-2);
+    font-size: min(3.6vw, 5.6vh); font-weight: 400; color: var(--dac-ink-2);
   }
   .weer[hidden] { display: none; }
   .weer .icon, .weer ha-icon { width: 1.2em; height: 1.2em; --mdc-icon-size: 1.2em; }
+  /* De nachtvorm (sinds 0.169.0), zoals Google het 's nachts doet. De eigenaar: "Bij google merk je niet dat het scherm aan
+     is". Alleen een kleinere, grijze klok; geen datum en geen weer, want alles wat licht geeft telt. */
+  :host([nacht]) .klok { font-size: min(17vw, 26vh); color: rgba(var(--dac-tint), .6); }
+  :host([nacht]) .datum, :host([nacht]) .weer { display: none; }
   @media (prefers-reduced-motion: reduce) {
     :host, .vak { transition: none; }
   }
@@ -163,6 +172,7 @@ class Laag {
     const hass = kaart.hass;
     const wand = naarWand(new Date(), hass?.config?.time_zone);
     const nacht = isNacht(c, wand, c.nacht_entiteit ? stateOf(hass, c.nacht_entiteit)?.state : undefined);
+    this.el.toggleAttribute("nacht", nacht);
     this.$(".klok").textContent = klokTekst(wand);
     this.$(".datum").textContent = datumTekst(wand);
     this.tekenWeer_(c, hass);
@@ -201,6 +211,7 @@ class Laag {
       this.tekenWeer_(c, this.kaart.hass);
       const wand = naarWand(new Date(), this.kaart.hass?.config?.time_zone);
       const nacht = isNacht(c, wand, c.nacht_entiteit ? stateOf(this.kaart.hass, c.nacht_entiteit)?.state : undefined);
+      this.el.toggleAttribute("nacht", nacht);
       this.$(".vak").style.setProperty("--helder", String(helderheid(c, nacht)));
     }
   }
@@ -390,11 +401,18 @@ class DomotiappScreensaverCardEditor extends DacEditor {
     return [
       { name: "wacht", selector: sel.number(10, 3600, 5) },
       { name: "weer", selector: sel.entity("weather") },
-      { name: "helderheid", selector: sel.number(5, 100, 5) },
+      { name: "helderheid", selector: sel.number(1, 100, 1) },
       { name: "nacht_van", selector: { time: {} } },
       { name: "nacht_tot", selector: { time: {} } },
-      { name: "nacht_entiteit", selector: sel.entity(["input_boolean", "binary_sensor", "switch"]) },
-      { name: "nacht_helderheid", selector: sel.number(5, 100, 5) },
+      { name: "nacht_entiteit", selector: sel.entity(["input_boolean", "binary_sensor", "switch", "light"]) },
+      {
+        name: "nacht_als",
+        selector: sel.select([
+          { value: "aan", label: t("Aan") },
+          { value: "uit", label: t("Uit") },
+        ]),
+      },
+      { name: "nacht_helderheid", selector: sel.number(1, 100, 1) },
       { name: "alleen_cast", selector: sel.bool() },
     ];
   }
@@ -412,7 +430,8 @@ class DomotiappScreensaverCardEditor extends DacEditor {
         helderheid: t("Helderheid overdag (%)"),
         nacht_van: t("Nacht van"),
         nacht_tot: t("Nacht tot"),
-        nacht_entiteit: t("Nacht als deze entiteit aan staat"),
+        nacht_entiteit: t("Entiteit voor de nacht"),
+        nacht_als: t("Nacht als die entiteit"),
         nacht_helderheid: t("Helderheid 's nachts (%)"),
         alleen_cast: t("Alleen op een Cast-scherm"),
       }[s.name] ?? super.label(s)
@@ -424,7 +443,8 @@ class DomotiappScreensaverCardEditor extends DacEditor {
       wacht: t("Daarna ligt er een grote klok over het hele scherm. Eén tik en het dashboard staat er weer."),
       weer: t("Klein onder de datum: het icoon, de temperatuur en het weer."),
       nacht_van: t("In dit venster is de klok dimmer, ook over middernacht heen."),
-      nacht_entiteit: t("Gaat voor het venster: aan is nacht."),
+      nacht_entiteit: t("Gaat voor het venster. Een lamp kan ook: kies dan hieronder Uit."),
+      nacht_als: t("Uit is voor een lamp in de kamer: uit is donker, en dan is de klok dimmer."),
       alleen_cast: t("Aan: alleen op een scherm met Home Assistant Cast, zoals een Nest Hub. Uit: op elk scherm met dit dashboard."),
     }[s.name];
   }

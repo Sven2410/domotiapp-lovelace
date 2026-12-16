@@ -31,6 +31,10 @@
  * - sinds 0.165.0 meldt de pagina `stand: verbonden` als de verbinding na een herstart van Home Assistant terug is. Het
  *   dashboard staat er dan nog (de pagina herlaadt niet meer, sinds 0.160.0), en dan hoeft niemand het opnieuw te tonen.
  *
+ * - sinds 0.169.0 toont de pagina de meldingen "Verbinding verbroken" en "Opstarten afronden" van Home Assistant niet
+ *   (`STILLE_MELDINGEN`): tijdens een herstart veegde de eigenaar de pagina daarom weg. En `verbonden` zegt erbij of de
+ *   pagina zichtbaar is, `gestopt` waarom (`verborgen`, `bevroren` of `herstel`).
+ *
  * Op elk ander scherm doet dit bestand niets.
  */
 
@@ -49,6 +53,7 @@ import {
   magStoppen,
   moetStoppen,
   standBij,
+  stilHouden,
 } from "./cast-logica.js";
 import { BlijvendAbonnement, nogNietGereed } from "./herkansing.js";
 import { bericht, zoekDiep } from "./cards/tikproef-logica.js";
@@ -56,7 +61,7 @@ import { bericht, zoekDiep } from "./cards/tikproef-logica.js";
 const ZOEK_MS = 2000;
 
 /** Wat er verborgen is, voor de tikproef. */
-export const castStand = { actief: false, verborgen: 0, gestopt: false };
+export const castStand = { actief: false, verborgen: 0, gestopt: false, stil: 0 };
 
 function verberg() {
   for (const laag of zoekDiep(document.documentElement, LAAG)) {
@@ -71,12 +76,15 @@ function verberg() {
 /** De `hass` van de ontvanger (`hc-main`), of die van de gewone frontend. */
 const hassNu = () => document.querySelector("hc-main")?.hass ?? document.querySelector("home-assistant")?.hass;
 
-function stuur(stand, extra = {}) {
+function stuur(stand, extra = {}, poging = 0) {
   return (
     hassNu()
       ?.connection?.sendMessagePromise({ type: "domotiapp_lovelace/cast", stand, pad: String(location.pathname).slice(0, 200), ...extra })
-      .catch(() => {
-        // Een integratie van vóór 0.154.0 (of van vóór deze stand), of de verbinding is al weg: niets aan te doen.
+      .catch((fout) => {
+        // Vlak na een herstart kent Home Assistant het commando nog niet (valkuil 28): dan nog even opnieuw (sinds
+        // 0.169.0; een `verborgen` uit die tijd kwam anders nooit aan). Verder: een oudere integratie, of de verbinding is
+        // al weg, en dan is er niets aan te doen.
+        if (nogNietGereed(fout) && poging < 24) setTimeout(() => stuur(stand, extra, poging + 1), 5000);
       }) ?? Promise.resolve()
   );
 }
@@ -93,12 +101,13 @@ function stopApp() {
   else window.close();
 }
 
-function stop() {
+function stop(reden = "verborgen") {
   if (gestopt || document.visibilityState === "visible") return;
   gestopt = true;
   castStand.gestopt = true;
-  // Eerst het bericht op de websocket (dat staat in de wachtrij zodra send terugkomt), dan stoppen.
-  stuur("gestopt");
+  // Eerst het bericht op de websocket (dat staat in de wachtrij zodra send terugkomt), dan stoppen. Met de reden erbij
+  // (sinds 0.169.0): zonder was niet te zien of het na verbergen of na bevriezen was.
+  stuur("gestopt", { reden });
   stopApp();
 }
 
@@ -119,7 +128,7 @@ function meld(e) {
     stopTimer = setTimeout(stop, STOP_NA_MS);
   } else if (doe === "meteen") {
     clearTimeout(stopTimer);
-    stop();
+    stop("bevroren");
   }
   const stand = standBij(e.type, document.visibilityState);
   if (stand) stuur(stand);
@@ -132,6 +141,14 @@ function meldStart(poging = 0) {
     return;
   }
   stuur("start", { zichtbaarheid: document.visibilityState, weggegooid: document.wasDiscarded === true });
+  // Eenmalig (sinds 0.169.0): kan de pagina het licht in de kamer meten? De eigenaar wil de screensaver laten dimmen zoals
+  // Google het zelf doet, met de lichtsensor van de Hub. Pas bouwen als dit op de Hub ja zegt.
+  proef({
+    soort: "sensoren",
+    ambient: typeof window.AmbientLightSensor === "function",
+    devicelight: "ondevicelight" in window,
+    tijd: new Date().toISOString(),
+  });
 }
 
 /** Hoe het scrollen erbij staat: de stijl van de body, de slot, waar de pagina staat en de focus. Klein en plat. */
@@ -323,7 +340,13 @@ function stopOpVerzoek() {
  */
 function meldVerbonden(hass, poging = 0) {
   hass?.connection
-    ?.sendMessagePromise({ type: "domotiapp_lovelace/cast", stand: "verbonden", pad: String(location.pathname).slice(0, 200) })
+    ?.sendMessagePromise({
+      type: "domotiapp_lovelace/cast",
+      stand: "verbonden",
+      pad: String(location.pathname).slice(0, 200),
+      // Sinds 0.169.0: een verborgen pagina krijgt geen nagezonden verbonden (tikproef.py).
+      zichtbaarheid: document.visibilityState,
+    })
     .catch((fout) => {
       if (nogNietGereed(fout) && poging < 24) setTimeout(() => meldVerbonden(hassNu() ?? hass, poging + 1), 5000);
     });
@@ -365,6 +388,16 @@ function start() {
   document.addEventListener("visibilitychange", meld, true);
   window.addEventListener("pagehide", meld, true);
   document.addEventListener("freeze", meld, true);
+  // Vóór de frontend zelf (capture op window): "Verbinding verbroken" en "Opstarten afronden" niet op dit scherm.
+  window.addEventListener(
+    "hass-notification",
+    (e) => {
+      if (!stilHouden(e.detail)) return;
+      e.stopImmediatePropagation();
+      castStand.stil += 1;
+    },
+    true
+  );
   window.addEventListener("domotiapp-scherm-dicht", meldNaSluiten);
   meldStart();
   bewaakCaf();

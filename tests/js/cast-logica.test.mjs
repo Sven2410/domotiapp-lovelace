@@ -137,3 +137,15 @@ describe("meten rond de media-LOAD", () => {
     for (const s of C.MEDIA_EVENTS) assert.match(s, /^[A-Z_]+$/);
   });
 });
+
+// NIEUW GEDRAG (0.169.0): tijdens een herstart stond "Verbinding verbroken" onderin de Hub, en de eigenaar veegde daarom de
+// pagina weg. Alleen die twee meldingen van de frontend, op hun id; een andere melding blijft.
+describe("stille meldingen op Cast", () => {
+  it("verbinding verbroken en opstarten afronden niet, de rest wel", () => {
+    assert.equal(C.stilHouden({ id: "connection-lost", message: "Verbinding verbroken" }), true);
+    assert.equal(C.stilHouden({ id: "connection-lost", message: "" }), true);
+    assert.equal(C.stilHouden({ id: "server-startup", message: "x" }), true);
+    assert.equal(C.stilHouden({ message: "Kan dienst light.turn_on niet aanroepen" }), false);
+    assert.equal(C.stilHouden(undefined), false);
+  });
+});
