@@ -91,7 +91,8 @@ def ws_tikproef(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Optional("weggegooid"): bool,
         # Sinds 0.163.0, bij `gestopt`: waarom. `herstel` is op verzoek van cast_herstel.
         # Sinds 0.169.0 ook `verborgen` (10 s verborgen) en `bevroren` (freeze): de pagina stopte zichzelf.
-        vol.Optional("reden"): vol.In(("herstel", "verborgen", "bevroren")),
+        # Sinds 0.170.0 ook `nacht`: op verzoek van cast_stop.
+        vol.Optional("reden"): vol.In(("herstel", "verborgen", "bevroren", "nacht")),
     }
 )
 @callback
@@ -178,11 +179,14 @@ def ws_cast_volg(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 
 
 @callback
-def vraag_stop(hass: HomeAssistant, sessie: str) -> int:
-    """Vraag elke pagina die meeluistert om te stoppen als hij sessie `sessie` is. Geeft het aantal pagina's terug."""
+def vraag_stop(hass: HomeAssistant, sessie: str, reden: str = "herstel") -> int:
+    """Vraag elke pagina die meeluistert om te stoppen als hij sessie `sessie` is. Geeft het aantal pagina's terug.
+
+    `reden` (sinds 0.170.0) komt terug in `stand: gestopt`: `herstel` voor cast_herstel, `nacht` voor cast_stop.
+    """
     volgers = hass.data.get(DOMAIN, {}).get(DATA_VOLGERS, {})
     for connection, msg_id in list(volgers.values()):
-        connection.send_message(websocket_api.event_message(msg_id, {"stop": sessie}))
+        connection.send_message(websocket_api.event_message(msg_id, {"stop": sessie, "reden": reden}))
     return len(volgers)
 
 

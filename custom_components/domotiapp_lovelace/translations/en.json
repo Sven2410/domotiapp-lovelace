@@ -126,6 +126,10 @@
           "description": "The view of that dashboard."
         }
       }
+    },
+    "cast_stop": {
+      "name": "Stop Cast",
+      "description": "Stop the Home Assistant app on this Cast device without starting anything else. A Nest Hub then falls back to its own screen. Afterwards, 'Repair Cast' with 'Show Lovelace view' brings the dashboard back."
     }
   }
 }

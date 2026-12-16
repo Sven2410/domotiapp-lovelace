@@ -12,6 +12,12 @@ infoscherm_aanwezigheid:
         text:
           multiple: true
 
+cast_stop:
+  target:
+    entity:
+      integration: cast
+      domain: media_player
+
 cast_herstel:
   target:
     entity:

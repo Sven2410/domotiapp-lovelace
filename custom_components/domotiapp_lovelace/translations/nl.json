@@ -126,6 +126,10 @@
           "description": "De view van dat dashboard."
         }
       }
+    },
+    "cast_stop": {
+      "name": "Cast stoppen",
+      "description": "Stop de Home Assistant-app op dit Cast-apparaat, zonder iets anders te starten. Een Nest Hub valt dan terug op zijn eigen scherm. Daarna toont 'Cast herstellen' met 'Lovelace-view tonen' het dashboard weer."
     }
   }
 }
