@@ -20,7 +20,9 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.start import async_at_started
 
 from .const import DOMAIN
 
@@ -29,6 +31,15 @@ EVENT_CAST = "domotiapp_cast"
 # `verbonden` (sinds 0.165.0): de pagina is na een herverbinding (een herstart van Home Assistant) weer verbonden, en het
 # dashboard staat er nog. Dan hoeft niemand het opnieuw te tonen.
 CAST_STANDEN = ("zichtbaar", "verborgen", "weg", "gestopt", "start", "verbonden")
+# Sinds 0.167.0: een `verbonden` die binnenkomt terwijl Home Assistant nog opstart, komt NA de start nog een keer, met
+# `nagezonden: true`. De pagina verbindt opnieuw zodra deze integratie geladen is, en dat is vóór
+# EVENT_HOMEASSISTANT_STARTED; automatiseringen luisteren pas vanaf dan. Bij de eigenaar thuis (beheer, 16 december
+# 2026): verbonden 21:11:47, de trigger `homeassistant: start` 21:12:03, en de wait_for_trigger op verbonden verliep.
+# De wachttijd na de start is er omdat de actie van een automatisering met de trigger start een eigen taak is: wie in
+# dezelfde tel vuurt, is er vóór de wait_for_trigger.
+NAZEND_NA_START_S = 10
+MAX_NAZENDEN = 10
+DATA_NAZENDEN = "cast_nazenden"
 DATA_WS = "tikproef_ws"
 DATA_TEL = "tikproef_tel"
 MAX_SLEUTELS = 40
@@ -84,7 +95,30 @@ def ws_cast(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     for sleutel in ("zichtbaarheid", "weggegooid", "reden"):
         if sleutel in msg:
             data[sleutel] = msg[sleutel]
-    _vuur(hass, connection, msg, EVENT_CAST, data)
+    if _vuur(hass, connection, msg, EVENT_CAST, data) and msg["stand"] == "verbonden" and hass.state is not CoreState.running:
+        _naZenden(hass, data, connection.context(msg))
+
+
+@callback
+def _naZenden(hass: HomeAssistant, data: dict, context) -> None:
+    """Een `verbonden` uit de opstart nog een keer, NAZEND_NA_START_S na de start (zie CAST_STANDEN)."""
+    wachtrij = hass.data[DOMAIN].setdefault(DATA_NAZENDEN, [])
+    if len(wachtrij) >= MAX_NAZENDEN:
+        return
+    wachtrij.append(({**data, "nagezonden": True}, context))
+    if len(wachtrij) > 1:
+        return
+
+    @callback
+    def zend(_nu=None) -> None:
+        for gegevens, ctx in hass.data[DOMAIN].pop(DATA_NAZENDEN, []):
+            hass.bus.async_fire(EVENT_CAST, gegevens, context=ctx)
+
+    @callback
+    def gestart(_hass: HomeAssistant) -> None:
+        async_call_later(hass, NAZEND_NA_START_S, zend)
+
+    async_at_started(hass, gestart)
 
 
 DATA_VOLGERS = "cast_volgers"
@@ -122,7 +156,7 @@ def vraag_stop(hass: HomeAssistant, sessie: str) -> int:
 
 
 @callback
-def _vuur(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any], soort: str, data: dict) -> None:
+def _vuur(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any], soort: str, data: dict) -> bool:
     # Per gebruiker, niet per verbinding: een verbinding heeft __slots__, en het aantal gebruikers is klein.
     tel = hass.data[DOMAIN].setdefault(DATA_TEL, {})
     nu = time.monotonic()
@@ -133,6 +167,7 @@ def _vuur(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: 
     venster[1] += 1
     if venster[1] > MAX_PER_SEC:
         connection.send_result(msg["id"], {"verstuurd": False})
-        return
+        return False
     hass.bus.async_fire(soort, data, context=connection.context(msg))
     connection.send_result(msg["id"], {"verstuurd": True})
+    return True
