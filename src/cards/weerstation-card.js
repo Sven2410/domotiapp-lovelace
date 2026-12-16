@@ -30,6 +30,7 @@ import {
   burenVan,
   drukTrend,
   isRegenteller,
+  laatsteSpan,
   regenPerPeriode,
   regenPunten,
   regenTekst,
@@ -94,11 +95,16 @@ class WeerstationCard extends DacCard {
 
     .tegel {
       min-width: 0; min-height: 62px; padding: 9px 10px; cursor: pointer;
-      display: flex; flex-direction: column; gap: 2px; justify-content: center;
+      display: flex; flex-direction: column; gap: 2px; justify-content: flex-start;
       border-radius: 14px; background: var(--dac-surface); border: 1px solid var(--dac-border);
       -webkit-tap-highlight-color: transparent;
     }
     @media (hover: hover) { .tegel:hover { background: var(--dac-surface-hi); border-color: var(--dac-border-hi); } }
+    /* Bovenaan, zodat titel en getal van twee tegels naast elkaar op één hoogte staan, ook als de een een derde regel
+       heeft en de ander niet (sinds 0.168.1; de eigenaar: "niet mooi uitgelijnd"). */
+    /* Een oneven laatste tegel vult de rij (--span2, --span4 uit tegelsHtml_), zoals op de favorietenkaart. */
+    .tegel.laatste { grid-column: span var(--span2, 1); }
+    @container (min-width: 620px) { .tegel.laatste { grid-column: span var(--span4, 1); } }
     .tegel.breed { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; justify-content: flex-start; }
     .tegel .wat { font-size: 11.5px; line-height: 1.25; color: var(--dac-ink-2); }
     /* Het getal draagt nooit de kleur; de stip erachter wel. */
@@ -112,9 +118,8 @@ class WeerstationCard extends DacCard {
     .kompas .naald { fill: var(--dac-accent-hi); transition: transform 300ms ease; transform-origin: 22px 22px; }
 
     /* Regen per periode (sinds 0.168.0): vandaag bovenaan, daaronder drie of zes vakjes. */
-    .tegel.regenvak { flex-direction: column; align-items: stretch; gap: 8px; }
-    .regen-kop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .perioden { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+    .tegel.regenvak { flex-direction: column; align-items: stretch; gap: 2px; }
+    .perioden { margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
     @container (min-width: 620px) { .perioden { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
     .per { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
     .per .waarde { font-size: 13px; }
@@ -221,10 +226,8 @@ class WeerstationCard extends DacCard {
     const per = ruw ? regenPerPeriode(regenPunten(ruw, st), Date.now(), this.hass?.config?.time_zone) : {};
     const tekst = (n) => escapeHtml(regenTekst(n, eenheid) ?? "–");
     return `<div class="tegel breed regenvak" role="button" tabindex="0" data-id="${escapeHtml(id)}">
-        <span class="regen-kop">
-          <span class="wat">${escapeHtml(t("Neerslag vandaag"))}</span>
-          <span class="waarde">${tekst(per.vandaag)}</span>
-        </span>
+        <span class="wat">${escapeHtml(t("Neerslag vandaag"))}</span>
+        <span class="waarde">${tekst(per.vandaag)}</span>
         <span class="perioden">${REGEN_PERIODES.map(
           (p) => `<span class="per"><span class="wat">${escapeHtml(t(p.label))}</span><span class="waarde">${tekst(per[p.sleutel])}</span></span>`
         ).join("")}</span>
@@ -296,17 +299,22 @@ class WeerstationCard extends DacCard {
       const z = zonTekst(this.hass?.states?.[this.config[rol]], rol, this.hass?.config?.time_zone);
       return z ? tegel(this.config[rol], wat, z.tijd, escapeHtml(z.dag)) : "";
     };
-    return [
-      wind,
-      s.neerslag != null && isRegenteller(this.hass?.states?.[r.neerslag])
-        ? this.regenVak_(r.neerslag, this.hass.states[r.neerslag])
-        : tegel(r.neerslag, t("Neerslag"), s.neerslag),
+    const regenteller = s.neerslag != null && isRegenteller(this.hass?.states?.[r.neerslag]);
+    const klein = [
+      regenteller ? "" : tegel(r.neerslag, t("Neerslag"), s.neerslag),
       tegel(r.uv, t("UV-index"), s.uv, uvExtra),
       tegel(r.licht, t("Lichtsterkte"), s.licht),
       tegel(r.druk, t("Luchtdruk"), s.druk, trend ? escapeHtml(trend) : ""),
       zon("zonsopkomst", t("Zonsopkomst")),
       zon("zonsondergang", t("Zonsondergang")),
-    ].join("");
+    ].filter(Boolean);
+    // De laatste kleine tegel vult zijn rij: bij twee kolommen als het aantal oneven is, bij vier wat er overblijft.
+    const n = klein.length;
+    if (n) {
+      const { span2, span4 } = laatsteSpan(n);
+      klein[n - 1] = klein[n - 1].replace('class="tegel"', `class="tegel laatste" style="--span2:${span2};--span4:${span4}"`);
+    }
+    return [wind, regenteller ? this.regenVak_(r.neerslag, this.hass.states[r.neerslag]) : "", ...klein].join("");
   }
 
   /** De foto: het gekozen type, de foto bij de modelcode, een eigen, of de thermometer. */
