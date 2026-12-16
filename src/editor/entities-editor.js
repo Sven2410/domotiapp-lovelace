@@ -785,6 +785,7 @@ class EntitiesEditor extends HTMLElement {
     rest.schema = [
       { name: "name", selector: { text: {} } },
       { name: "toggle", selector: { boolean: {} } },
+      { name: "bevestig_uit", selector: { boolean: {} } },
       { name: "show_icon", selector: { boolean: {} } },
       { name: "show_name", selector: { boolean: {} } },
       { name: "show_state", selector: { boolean: {} } },
@@ -798,6 +799,7 @@ class EntitiesEditor extends HTMLElement {
       ({
         name: t("Naam (overschrijft die van de entiteit)"),
         toggle: t("Schakelaar tonen"),
+        bevestig_uit: t("Vragen bij uitzetten"),
         show_icon: t("Icoon tonen"),
         show_name: t("Naam tonen"),
         show_state: t("Status tonen"),
@@ -812,6 +814,8 @@ class EntitiesEditor extends HTMLElement {
         return t("Het icoon en de regel zijn twee knoppen: het icoon schakelt, de regel opent of navigeert.");
       if (s.name === "toggle")
         return t("Een schuifschakelaar in plaats van de statustekst. Alleen voor wat twee standen heeft: een lamp, een stopcontact, een schakelaar.");
+      if (s.name === "bevestig_uit")
+        return t("Voor iets dat niet per ongeluk uit mag, zoals meldingen: uitzetten met de schakelaar of een tik vraagt eerst of het zeker is. Aanzetten gaat meteen.");
       if (s.name === "show_state")
         return t("Een tijd of datum -- een input_datetime, of een klok van een apparaat -- verschijnt hier als een veld dat je meteen kunt zetten. Uit haalt met de tekst ook dat veld weg.");
       if (s.name === "double_tap_action")
@@ -826,6 +830,9 @@ class EntitiesEditor extends HTMLElement {
       // `true` is hier de uitzondering, dus alleen die blijft staan.
       if (v.toggle === true) item.toggle = true;
       else delete item.toggle;
+      // Een eigen vraag (een object uit de YAML) blijft staan zolang het vinkje aan is.
+      if (v.bevestig_uit !== true) delete item.bevestig_uit;
+      else if (!item.bevestig_uit) item.bevestig_uit = true;
       // `false` moet blijven staan, alleen de standaard mag weg.
       for (const k of ["show_icon", "show_name", "show_state"]) {
         if (v[k] === false) item[k] = false;
@@ -863,6 +870,7 @@ class EntitiesEditor extends HTMLElement {
     rest.data = {
       name: item.name ?? "",
       toggle: item.toggle ?? false,
+      bevestig_uit: Boolean(item.bevestig_uit),
       show_icon: item.show_icon ?? true,
       show_name: item.show_name ?? true,
       show_state: item.show_state ?? true,

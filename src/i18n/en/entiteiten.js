@@ -7,6 +7,11 @@ export const ENTITEITEN = {
   "Voeg een rij toe en kies daar entiteiten in.": "Add a row and choose entities in it.",
   "{naam} schakelen": "Toggle {naam}",
   "{naam} aan of uit": "{naam} on or off",
+  "{naam} uitzetten?": "Turn off {naam}?",
+  "Weet je zeker dat je {naam} wilt uitzetten?": "Are you sure you want to turn off {naam}?",
+  "Vragen bij uitzetten": "Ask before turning off",
+  "Voor iets dat niet per ongeluk uit mag, zoals meldingen: uitzetten met de schakelaar of een tik vraagt eerst of het zeker is. Aanzetten gaat meteen.":
+    "For something that must not be turned off by accident, such as notifications: turning it off with the switch or a tap asks first. Turning it on happens right away.",
   "{naam} instellen": "Set {naam}",
   "{naam} kiezen": "Choose {naam}",
   "Icoon": "Icon",

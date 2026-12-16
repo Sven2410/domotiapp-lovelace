@@ -105,6 +105,9 @@ const veilig = (tekst) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 
+/** Zo lang na het openen telt een klik niet als antwoord (zie `bouw_`). */
+const VERS_MS = 400;
+
 class Vraag extends HTMLElement {
   constructor() {
     super();
@@ -131,12 +134,23 @@ class Vraag extends HTMLElement {
       </div>`;
     this.gebouwd_ = true;
 
-    this.$(".nee").addEventListener("click", () => this.klaar_(false));
-    this.$(".ja").addEventListener("click", () => this.klaar_(true));
+    // Een klik vlak na het openen is de staart van de tik die de vraag OPENDE,
+    // niet een antwoord. Een schakelaar schakelt bij loslaten (`toggle.js`),
+    // en de klik van diezelfde tik landt daarna op wat er dan ligt: dit scherm.
+    // Op de laag sloot dat de vraag meteen (gemeten op 16 december 2026 met
+    // een echte tik op 390 breed), en op OK zou het "ja" zijn zonder dat er
+    // iemand iets las. Een mens tikt niet binnen 400 ms op een knop die net
+    // verscheen.
+    const antwoord = (ja) => () => {
+      if (performance.now() - (this.geopend_ ?? 0) < VERS_MS) return;
+      this.klaar_(ja);
+    };
+    this.$(".nee").addEventListener("click", antwoord(false));
+    this.$(".ja").addEventListener("click", antwoord(true));
     // Naast het vak klikken is hetzelfde als annuleren. Niet hetzelfde als OK:
     // een misklik mag nooit "ja" betekenen.
     this.$(".laag").addEventListener("click", (e) => {
-      if (e.target === this.$(".laag")) this.klaar_(false);
+      if (e.target === this.$(".laag")) antwoord(false)();
     });
     this.addEventListener("keydown", (e) => {
       if (e.key === "Escape") this.klaar_(false);
@@ -157,6 +171,7 @@ class Vraag extends HTMLElement {
     this.$(".nee").textContent = vraag.dismissText ?? t("Annuleren");
     this.$(".ja").textContent = vraag.confirmText ?? t("OK");
     this.setAttribute("open", "");
+    this.geopend_ = performance.now();
     // De focus op ANNULEREN en niet op OK: wie op Enter ramt hoort niets
     // onomkeerbaars te doen.
     setTimeout(() => this.$(".nee")?.focus(), 40);

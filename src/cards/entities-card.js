@@ -79,6 +79,7 @@ import {
 import { resolve, defaultIcon } from "../icons.js";
 import { nt, t } from "../taal.js";
 import { bindToggle, setToggle, toggleCss, toggleHtml } from "../toggle.js";
+import { metUitVraag, uitVraag } from "../bevestig-uit.js";
 import { kanTijdZetten, tijdSoort, veldWaarde, zetOproep } from "./tijdveld.js";
 import { huidigeKeuze, kanKiezen, keuzes, kiesOproep } from "./keuzeveld.js";
 import { keuzeNaam } from "./programmanaam.js";
@@ -96,6 +97,7 @@ import {
 } from "./entities-logica.js";
 import {
   attrsOf,
+  bevestig,
   bindActions,
   defaultTapAction,
   domainOf,
@@ -495,8 +497,13 @@ class EntitiesCard extends DacCard {
     this.$$(".it").forEach((el) => {
       const item = this.item_(el.dataset.r, el.dataset.i);
       if (!item) return;
+      // Met `bevestig_uit` houdt een toggle die UITzet even stil voor een vraag
+      // (zie `bevestig-uit.js`). Gelezen op het moment van de tik, want dan
+      // pas weet je of hij aan staat.
+      const naamNu = () => nameOf(this.hass, item.entity, item.name);
+      const aanNu = () => isOn(stateOf(this.hass, item.entity));
       const fire = (which, fallback) =>
-        runAction(this, this.hass, item, item[which] ?? fallback);
+        runAction(this, this.hass, item, metUitVraag(item, item[which] ?? fallback, aanNu(), naamNu()));
       // Zonder entiteit valt er niets te openen: dan is dit een navigatieknop en
       // doet alleen wat jij instelt nog iets.
       const heen = { action: item.entity ? "more-info" : "none" };
@@ -620,10 +627,20 @@ class EntitiesCard extends DacCard {
       this.teardown_.push(
         bindToggle(schakelaar, {
           value: () => isOn(stateOf(this.hass, item.entity)),
-          set: (aan) =>
-            this.hass.callService("homeassistant", aan ? "turn_on" : "turn_off", {
-              entity_id: item.entity,
-            }),
+          set: (aan) => {
+            const zet = () =>
+              this.hass.callService("homeassistant", aan ? "turn_on" : "turn_off", {
+                entity_id: item.entity,
+              });
+            const vraag = aan ? null : uitVraag(item, naamNu());
+            if (!vraag) return zet();
+            // Het schuifje staat al op uit; bij nee gaat het terug naar wat
+            // Home Assistant zegt. Er komt dan geen nieuwe state die dat doet.
+            bevestig(vraag).then((ja) => {
+              if (ja) zet();
+              else setToggle(schakelaar, aanNu());
+            });
+          },
           disabled: () => isDead(stateOf(this.hass, item.entity)),
         })
       );
