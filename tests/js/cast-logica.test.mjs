@@ -149,3 +149,13 @@ describe("stille meldingen op Cast", () => {
     assert.equal(C.stilHouden(undefined), false);
   });
 });
+
+// NIEUW GEDRAG (0.170.0): cast_stop vraagt de pagina te stoppen met reden nacht.
+describe("de reden van een stop op verzoek", () => {
+  it("nacht blijft nacht, al het andere is herstel", () => {
+    assert.equal(C.stopReden("nacht"), "nacht");
+    assert.equal(C.stopReden("herstel"), "herstel");
+    assert.equal(C.stopReden(undefined), "herstel");
+    assert.equal(C.stopReden("iets"), "herstel");
+  });
+});

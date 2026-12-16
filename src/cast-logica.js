@@ -136,6 +136,9 @@ export function cafAnders(vorige, nu) {
  * gelijk is aan de eigen sessie van het framework van Cast. Zonder eigen sessie nooit: dan weten we niet of het ons
  * bedoelt, en stoppen zonder dat het gevraagd is haalt het dashboard van het scherm.
  */
+/** De reden van een stop op verzoek (sinds 0.170.0): `nacht` van cast_stop, anders `herstel` (ook van een oudere server). */
+export const stopReden = (reden) => (reden === "nacht" ? "nacht" : "herstel");
+
 export const moetStoppen = (bericht, eigenSessie) =>
   typeof bericht?.stop === "string" && bericht.stop !== "" && typeof eigenSessie === "string" && bericht.stop === eigenSessie;
 

@@ -54,6 +54,7 @@ import {
   moetStoppen,
   standBij,
   stilHouden,
+  stopReden,
 } from "./cast-logica.js";
 import { BlijvendAbonnement, nogNietGereed } from "./herkansing.js";
 import { bericht, zoekDiep } from "./cards/tikproef-logica.js";
@@ -325,12 +326,15 @@ function bewaakCaf() {
   eerste();
 }
 
-/** Stoppen op verzoek van `cast_herstel`: ook als de pagina zichtbaar is, want daar is het verzoek voor. */
-function stopOpVerzoek() {
+/**
+ * Stoppen op verzoek van `cast_herstel` of (sinds 0.170.0) `cast_stop`: ook als de pagina zichtbaar is, want daar is het
+ * verzoek voor. De reden komt uit het verzoek (`herstel` of `nacht`).
+ */
+function stopOpVerzoek(reden) {
   if (gestopt) return;
   gestopt = true;
   castStand.gestopt = true;
-  stuur("gestopt", { reden: "herstel" });
+  stuur("gestopt", { reden: stopReden(reden) });
   stopApp();
 }
 
@@ -356,7 +360,7 @@ function volgHerstel() {
   const abo = new BlijvendAbonnement({ type: "domotiapp_lovelace/cast_volg" }, (bericht) => {
     const eigen = cafStand(cafCtx())?.sessie ?? null;
     proef({ soort: "caf_verzoek", gevraagd: String(bericht?.stop ?? "").slice(0, 80), eigen, tijd: new Date().toISOString() });
-    if (moetStoppen(bericht, eigen)) stopOpVerzoek();
+    if (moetStoppen(bericht, eigen)) stopOpVerzoek(bericht?.reden);
   });
   const begin = (poging = 0) => {
     const hass = hassNu();

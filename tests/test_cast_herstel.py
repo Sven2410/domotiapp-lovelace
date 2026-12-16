@@ -270,7 +270,8 @@ async def test_een_echte_pagina_hoort_de_vraag_via_cast_volg(hass: HomeAssistant
     assert (await ws.receive_json())["success"] is True
     assert tikproef.vraag_stop(hass, "aff612a4") == 1
     bericht = await ws.receive_json()
-    assert bericht["id"] == 7 and bericht["type"] == "event" and bericht["event"] == {"stop": "aff612a4"}
+    # Sinds 0.170.0 met de reden erbij: herstel of nacht (cast_stop).
+    assert bericht["id"] == 7 and bericht["type"] == "event" and bericht["event"] == {"stop": "aff612a4", "reden": "herstel"}
     await ws.send_json({"id": 8, "type": "unsubscribe_events", "subscription": 7})
     await ws.receive_json()
     assert tikproef.vraag_stop(hass, "aff612a4") == 0
@@ -428,3 +429,74 @@ def test_regressiewacht_de_ontvanger_toetst_hassurl_alleen_als_hij_er_is() -> No
     het rapport (docs/cast-rechtstreeks/RAPPORT.md). Hier: pychromecast stuurt buiten send_app_message om zonder te toetsen."""
     src = inspect.getsource(__import__("pychromecast.socket_client", fromlist=["SocketClient"]).SocketClient.send_message)
     assert "app_namespaces" not in src
+
+
+# --- Sinds 0.170.0: cast_stop. NIEUW GEDRAG; de dienst bestond niet. ---
+
+
+async def test_cast_stop_laat_de_pagina_stoppen_en_start_niets(hass: HomeAssistant, monkeypatch) -> None:
+    """De eigenaar wil 's nachts het scherm terug aan Google. De pagina stopt (reden nacht), de controller wordt vergeten
+    zodat een latere show vers begint, en er wordt niets gestart: geen start_app en geen quit_app (turn_off liep vast)."""
+    from custom_components.domotiapp_lovelace import tikproef
+    from custom_components.domotiapp_lovelace.cast_herstel import DIENST_STOP
+
+    await zet_integratie_op(hass)
+    vergeten = MagicMock()
+    cc = _NepChromecast(APP_LOVELACE, [*ZONDER_HAST, HAST])
+    cc.socket_client.session_id = "aff612a4"
+    gevraagd = []
+
+    def vraag(_hass, sessie, reden="herstel"):
+        gevraagd.append((sessie, reden))
+        cc.app_id = None
+        return 1
+
+    monkeypatch.setattr(tikproef, "vraag_stop", vraag)
+    andere = _NepChromecast("CC1AD845", ZONDER_HAST)  # de mediaspeler van Google: niets te doen
+    andere.socket_client.session_id = "x"
+    hass.data[COMPONENT] = _Component(
+        {"media_player.hub": _hub(cc, SimpleNamespace(unregister=vergeten)), "media_player.ander": _hub(andere, None)}
+    )
+    uit = await hass.services.async_call(
+        DOMAIN, DIENST_STOP, {"entity_id": ["media_player.hub", "media_player.ander"]}, blocking=True, return_response=True
+    )
+    assert gevraagd == [("aff612a4", "nacht")]
+    assert cc.gestart == [] and andere.gestart == []
+    cc.quit_app.assert_not_called()
+    vergeten.assert_called_once_with()
+    assert uit["uitslag"] == {
+        "media_player.hub": "pagina gestopt, controller vergeten",
+        "media_player.ander": "niets te doen: de app van Home Assistant draait niet",
+    }
+
+
+async def test_cast_stop_geen_cast_of_geen_beheerder(hass: HomeAssistant, hass_read_only_user) -> None:
+    from homeassistant.core import Context
+
+    from custom_components.domotiapp_lovelace.cast_herstel import DIENST_STOP
+
+    await zet_integratie_op(hass)
+    hass.data[COMPONENT] = _Component({"media_player.sonos": _entiteit("sonos", None), "media_player.hub": _entiteit("cast", None)})
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, DIENST_STOP, {"entity_id": "media_player.sonos"}, blocking=True)
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN, DIENST_STOP, {"entity_id": "media_player.hub"}, blocking=True, context=Context(user_id=hass_read_only_user.id)
+        )
+
+
+async def test_gestopt_met_reden_nacht(hass: HomeAssistant, hass_ws_client) -> None:
+    from custom_components.domotiapp_lovelace import tikproef
+
+    await zet_integratie_op(hass)
+    gezien = []
+    hass.bus.async_listen("domotiapp_cast", lambda e: gezien.append(e.data))
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 3, "type": f"{DOMAIN}/cast", "stand": "gestopt", "reden": "nacht"})
+    assert (await ws.receive_json())["success"] is True
+    await hass.async_block_till_done()
+    assert gezien == [{"stand": "gestopt", "pad": "", "reden": "nacht"}]
+    await ws.send_json({"id": 9, "type": f"{DOMAIN}/cast_volg"})
+    assert (await ws.receive_json())["success"] is True
+    assert tikproef.vraag_stop(hass, "s1", "nacht") == 1
+    assert (await ws.receive_json())["event"] == {"stop": "s1", "reden": "nacht"}

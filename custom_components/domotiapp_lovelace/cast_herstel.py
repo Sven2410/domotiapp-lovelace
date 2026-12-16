@@ -114,6 +114,13 @@ from .taal import t
 _LOGGER = logging.getLogger(__name__)
 
 DIENST = "cast_herstel"
+# Sinds 0.170.0: de app van Home Assistant op een Cast-scherm stoppen en NIETS starten; het scherm valt terug op zijn eigen
+# scherm (bij een Nest Hub de klok van Google). De eigenaar, 16 december 2026: 's nachts met het licht uit het scherm
+# teruggeven aan Google, want met een Cast-app erop blijft de achtergrondverlichting aan, ook met een zwarte screensaver.
+# Met opzet niet `media_player.turn_off`: dat liet Cast op 11 december vastlopen. De pagina stopt zichzelf, zoals bij
+# herstel (`stand: gestopt`, `reden: nacht`), en de controller wordt vergeten, zodat een latere show vers begint.
+DIENST_STOP = "cast_stop"
+SCHEMA_STOP = vol.Schema({vol.Required("entity_id"): cv.entity_ids}, extra=vol.ALLOW_EXTRA)
 SCHEMA = vol.Schema(
     {
         vol.Required("entity_id"): cv.entity_ids,
@@ -233,20 +240,45 @@ def async_registreer(hass: HomeAssistant) -> None:
     if hass.services.has_service(DOMAIN, DIENST):
         return
 
-    async def herstel(call: ServiceCall) -> ServiceResponse:
+    def cast_van(entity_id: str):
         component = hass.data.get(COMPONENT)
+        entiteit = component.get_entity(entity_id) if component else None
+        if entiteit is None or getattr(getattr(entiteit, "platform", None), "platform_name", None) != "cast":
+            raise ServiceValidationError(t(hass, "{entiteit} is geen Cast-apparaat", entiteit=entity_id))
+        controller = getattr(entiteit, "_hass_cast_controller", _GEEN)
+        if controller is _GEEN or (controller is not None and not callable(getattr(controller, "unregister", None))):
+            raise ServiceValidationError(
+                t(hass, "Deze versie van de Cast-integratie kent dit niet; niets gedaan bij {entiteit}", entiteit=entity_id)
+            )
+        return controller, getattr(entiteit, "_chromecast", None)
+
+    async def stop(call: ServiceCall) -> ServiceResponse:
+        uitslag: dict[str, str] = {}
+        for entity_id in call.data["entity_id"]:
+            controller, chromecast = cast_van(entity_id)
+            sessie = getattr(getattr(chromecast, "socket_client", None), "session_id", None)
+            if chromecast is None or getattr(chromecast, "app_id", None) != APP_LOVELACE or not sessie:
+                uitslag[entity_id] = "niets te doen: de app van Home Assistant draait niet"
+                continue
+            gedaan = []
+            if not tikproef.vraag_stop(hass, sessie, "nacht"):
+                gedaan.append("geen pagina om te stoppen")
+            elif await _wacht_tot_weg(chromecast, sessie):
+                _LOGGER.info("Cast op %s: de pagina van sessie %s stopte op verzoek (nacht)", entity_id, sessie)
+                gedaan.append("pagina gestopt")
+            else:
+                gedaan.append("pagina stopte niet")
+            if controller is not None:
+                await hass.async_add_executor_job(controller.unregister)
+                gedaan.append("controller vergeten")
+            uitslag[entity_id] = ", ".join(gedaan)
+        return {"uitslag": uitslag}
+
+    async def herstel(call: ServiceCall) -> ServiceResponse:
         uitslag: dict[str, str] = {}
         details: dict[str, dict] = {}
         for entity_id in call.data["entity_id"]:
-            entiteit = component.get_entity(entity_id) if component else None
-            if entiteit is None or getattr(getattr(entiteit, "platform", None), "platform_name", None) != "cast":
-                raise ServiceValidationError(t(hass, "{entiteit} is geen Cast-apparaat", entiteit=entity_id))
-            controller = getattr(entiteit, "_hass_cast_controller", _GEEN)
-            if controller is _GEEN or (controller is not None and not callable(getattr(controller, "unregister", None))):
-                raise ServiceValidationError(
-                    t(hass, "Deze versie van de Cast-integratie kent dit niet; niets gedaan bij {entiteit}", entiteit=entity_id)
-                )
-            chromecast = getattr(entiteit, "_chromecast", None)
+            controller, chromecast = cast_van(entity_id)
             voor = _stand(chromecast)
             # De app van Home Assistant draait, maar zonder zijn kanaal: dan moet hij opnieuw starten. Zie de kop.
             opnieuw = chromecast is not None and voor["app"] == APP_LOVELACE and HAST not in voor["namespaces"]
@@ -291,4 +323,7 @@ def async_registreer(hass: HomeAssistant) -> None:
 
     async_register_admin_service(
         hass, DOMAIN, DIENST, herstel, schema=SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+    async_register_admin_service(
+        hass, DOMAIN, DIENST_STOP, stop, schema=SCHEMA_STOP, supports_response=SupportsResponse.OPTIONAL
     )
