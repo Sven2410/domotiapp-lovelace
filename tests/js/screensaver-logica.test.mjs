@@ -50,7 +50,8 @@ describe("de nacht", () => {
   it("de helderheid", () => {
     assert.equal(L.helderheid({}, false), 0.8);
     assert.equal(L.helderheid({}, true), 0.35);
-    assert.equal(L.helderheid({ helderheid: 100, nacht_helderheid: 1 }, true), 0.05);
+    // Tot 0.169.0 was de ondergrens 5%; sindsdien 1% (de eigenaar vond de klok 's nachts te fel).
+    assert.equal(L.helderheid({ helderheid: 100, nacht_helderheid: 1 }, true), 0.01);
   });
 });
 
@@ -77,5 +78,26 @@ describe("wat erop staat", () => {
   it("de volgende minuut", () => {
     assert.equal(L.totVolgendeMinuut(120000), 60050);
     assert.equal(L.totVolgendeMinuut(179999), 51);
+  });
+});
+
+// NIEUW GEDRAG (0.169.0): de eigenaar vond de klok 's nachts nog te fel, en er is geen lichtsensor in de kamer.
+describe("nacht volgt een lamp, en dimmen tot 1%", () => {
+  const wand = new Date(2026, 11, 16, 14, 0);
+  it("met nacht_als uit is een lamp die uit staat nacht", () => {
+    const c = { nacht_entiteit: "light.slaapkamer", nacht_als: "uit" };
+    assert.equal(L.isNacht(c, wand, "off"), true);
+    assert.equal(L.isNacht(c, wand, "on"), false);
+    // Onbereikbaar: dan het venster, en zonder venster nooit.
+    assert.equal(L.isNacht(c, wand, "unavailable"), false);
+  });
+  it("zonder nacht_als blijft aan nacht, zoals in 0.158.0", () => {
+    assert.equal(L.isNacht({ nacht_entiteit: "input_boolean.x" }, wand, "on"), true);
+    assert.equal(L.isNacht({ nacht_entiteit: "input_boolean.x", nacht_als: "aan" }, wand, "off"), false);
+  });
+  it("de helderheid gaat tot 1%", () => {
+    assert.equal(L.helderheid({ nacht_helderheid: 1 }, true), 0.01);
+    assert.equal(L.helderheid({ helderheid: 3 }, false), 0.03);
+    assert.equal(L.helderheid({ nacht_helderheid: 0 }, true), 0.01);
   });
 });

@@ -15,6 +15,11 @@ export const WACHT_MIN = 10;
 export const WACHT_MAX = 3600;
 export const HELDER_STANDAARD = 80;
 export const NACHT_HELDER_STANDAARD = 35;
+/**
+ * De laagste helderheid (sinds 0.169.0 1%, was 5%). De eigenaar, 16 december 2026, over de Nest Hub in de slaapkamer: "ik
+ * vind de helderheid te licht nog". De achtergrond is zwart; dit is hoe fel de klok erop staat.
+ */
+export const HELDER_MIN = 1;
 
 const klem = (n, min, max, standaard) => {
   const x = Number(n);
@@ -34,7 +39,9 @@ export function minuten(tekst) {
 }
 
 /**
- * Is het nu nacht? Een entiteit gaat voor: aan (`on`, `true`) is nacht. Anders het venster van `nacht_van` tot `nacht_tot`,
+ * Is het nu nacht? Een entiteit gaat voor: aan (`on`, `true`) is nacht, of met `nacht_als: uit` juist uit (sinds 0.169.0).
+ * Dat laatste is voor een lamp: de eigenaar wil de klok in het donker dimmer, en een lichtsensor in de kamer is er niet.
+ * Met de lamp van de slaapkamer als `nacht_entiteit` is het nacht zodra die uit gaat, en dag zodra hij aan gaat. Anders het venster van `nacht_van` tot `nacht_tot`,
  * ook over middernacht heen ("22:00" tot "07:00"). Zonder allebei: nooit.
  *
  * @param {object} c de config
@@ -43,7 +50,8 @@ export function minuten(tekst) {
  */
 export function isNacht(c, wand, entiteitStand) {
   if (c?.nacht_entiteit && entiteitStand != null && entiteitStand !== "unavailable" && entiteitStand !== "unknown") {
-    return entiteitStand === "on" || entiteitStand === "true";
+    const aan = entiteitStand === "on" || entiteitStand === "true";
+    return c.nacht_als === "uit" ? !aan : aan;
   }
   const van = minuten(c?.nacht_van);
   const tot = minuten(c?.nacht_tot);
@@ -55,8 +63,8 @@ export function isNacht(c, wand, entiteitStand) {
 /** De helderheid van wat er op het scherm staat, 0 tot 1. De achtergrond blijft zwart. */
 export function helderheid(c, nacht) {
   return nacht
-    ? klem(c?.nacht_helderheid, 5, 100, NACHT_HELDER_STANDAARD) / 100
-    : klem(c?.helderheid, 5, 100, HELDER_STANDAARD) / 100;
+    ? klem(c?.nacht_helderheid, HELDER_MIN, 100, NACHT_HELDER_STANDAARD) / 100
+    : klem(c?.helderheid, HELDER_MIN, 100, HELDER_STANDAARD) / 100;
 }
 
 /** De klok: "7:05", "23:59". Zonder voorloopnul op het uur; dat leest op afstand rustiger. */

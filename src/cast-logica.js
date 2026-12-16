@@ -58,6 +58,16 @@ export function bijVerbergen({ soort, mag }) {
 }
 
 /** De stand bij een event van de pagina, of null als het er niet een is. */
+/**
+ * Meldingen van Home Assistant die een Cast-scherm niet toont (sinds 0.169.0). Tijdens een herstart stond onderin de Hub
+ * "Verbinding verbroken", en de eigenaar veegde daarom de pagina weg (16 december 2026, 22:22). De pagina verbindt sinds
+ * 0.165.0 zelf opnieuw, en aanraken kan hij op dat moment niet. Het zijn de id's van de frontend zelf
+ * (`showToast(this, {id: "connection-lost"})` en `"server-startup"`); een gewone melding, zoals een actie die mislukt,
+ * blijft staan.
+ */
+export const STILLE_MELDINGEN = ["connection-lost", "server-startup"];
+export const stilHouden = (detail) => STILLE_MELDINGEN.includes(detail?.id);
+
 export function standBij(soort, zichtbaarheid) {
   if (soort === "pagehide") return "weg";
   if (soort === "visibilitychange") return zichtbaarheid === "hidden" ? "verborgen" : "zichtbaar";
