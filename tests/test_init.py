@@ -134,7 +134,7 @@ async def test_de_lader_geeft_de_hash_van_de_bundel_op_schijf(
 
     tekst = await antwoord.text()
     hash_ = hashlib.sha256(BUNDEL.read_bytes()).hexdigest()[:HASH_LENGTE]
-    assert f'import("{CARD_URL_PATH}?v={hash_}");' in tekst
+    assert f'const u="{CARD_URL_PATH}?v={hash_}";' in tekst
 
     # Het versienummer mag er niet in staan; dat zou de oude fout zijn.
     assert "?v=1.0" not in tekst
@@ -241,7 +241,7 @@ async def test_lader_en_resource_wijzen_naar_dezelfde_bundel(
     assert resources[0]["type"] == "module"
 
     body = await (await client.get(LOADER_URL_PATH)).text()
-    assert f'import("{resource_url}");' in body
+    assert f'const u="{resource_url}";' in body
     assert resource_url == verwachte_url()
 
 

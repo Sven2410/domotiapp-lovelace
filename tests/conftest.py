@@ -41,6 +41,20 @@ def nederlandse_installatie(request):
         request.getfixturevalue("hass").config.language = "nl"
 
 
+@pytest.fixture(autouse=True)
+def www_in_tijdelijke_map(tmp_path, monkeypatch):
+    """Het startbestand (sinds 0.171.0) komt in een eigen map per proef.
+
+    Zonder dit schrijft elke opzet in de `testing_config` van het testpakket, en dan staat het bestand er bij de
+    volgende proef al.
+    """
+    from custom_components.domotiapp_lovelace import start
+
+    www = tmp_path / "www"
+    monkeypatch.setattr(start, "www_map", lambda hass: www)
+    return www
+
+
 @pytest.fixture
 def lees_opslag(hass_storage: dict[str, Any]):
     """Lees terug wat er weggeschreven is.

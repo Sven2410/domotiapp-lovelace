@@ -125,6 +125,21 @@ getIconList:()=>laad().then(l=>Object.entries(l).map(([name,i])=>({name,keywords
 """
 
 
+# De bundel, en bij een mislukking nog vier keer onder een andere URL (sinds 0.171.0). Een module die mislukte, haalt
+# de browser in dezelfde pagina onder dezelfde URL nooit meer op: dat gebeurt als een tablet de pagina laadt terwijl
+# Home Assistant nog opstart (de resource van de bundel geeft dan een 404). Zie start.py. Eén evaluatie per pagina: wie
+# de lader een tweede keer uitvoert (het startbestand, onder `?poging=`), vindt de belofte al. `&herkansing=` en niet
+# een tweede `?v=`: de bundel leest de hash uit zijn eigen URL en uit dit antwoord (`src/verouderd.js`).
+# Draait er al een bundel (elke versie zet `domotiapp-entities-card` in `customCards`), dan niet: na een update kan de
+# resource met de OUDE hash de oude bundel uit de cache hebben gehaald, en twee bundels in één pagina is twee keer elke
+# luisteraar. Die pagina ververst `verouderd.js` zoals altijd.
+BUNDEL_JS = """globalThis.__domotiappBundel??=(globalThis.customCards||[]).some(k=>k&&k.type==="domotiapp-entities-card")
+?Promise.resolve():(function laad(n){const u="@URL@";
+return import(n?u+"&herkansing="+n:u).catch(f=>{if(n>=4)throw f;return new Promise(r=>setTimeout(r,2000*(n+1))).then(()=>laad(n+1))})})(0)
+.catch(f=>console.error("domotiapp-lovelace: de kaarten konden niet laden",f));
+"""
+
+
 class KaartLaderView(HomeAssistantView):
     """Geeft een importregel terug met de hash van dit moment."""
 
@@ -161,8 +176,7 @@ class KaartLaderView(HomeAssistantView):
                 f'globalThis.{THEMA_GLOBALE}="{thema}";\n'
                 f'globalThis.{TAAL_GLOBALE}="{taal}";\n'
                 + ICONENSET_JS.replace("@HASH@", hash_nu)
-                +
-                f'import("{CARD_URL_PATH}?v={hash_nu}");\n'
+                + BUNDEL_JS.replace("@URL@", f"{CARD_URL_PATH}?v={hash_nu}")
             ),
             content_type="text/javascript",
             headers={
