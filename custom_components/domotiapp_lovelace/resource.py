@@ -53,6 +53,7 @@ from homeassistant.components.lovelace.resources import ResourceStorageCollectio
 from homeassistant.core import HomeAssistant
 
 from .const import CARD_URL_PATH, RESOURCE_TYPE
+from .start import START_PAD, START_URL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -186,4 +187,50 @@ async def async_verwijder_resource(hass: HomeAssistant) -> int:
 
     except Exception:  # noqa: BLE001 - opruimen mag het verwijderen niet blokkeren
         _LOGGER.exception("Kon de Lovelace-resource niet verwijderen")
+        return 0
+
+
+def _start_resources(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """De resources die naar het startbestand wijzen, ongeacht de versie."""
+    return [item for item in items if _zonder_query(item.get("url", "")) == START_PAD]
+
+
+async def async_zorg_voor_start(hass: HomeAssistant) -> str | None:
+    """Zorg dat er precies één resource naar het startbestand is, met `START_URL` (sinds 0.171.0).
+
+    Een EIGEN resource naast die van de bundel: die blijft zoals SPEC 16.5 hem wil. Het startbestand haalt de kaarten
+    terug in een pagina die laadde terwijl Home Assistant nog opstartte; zie start.py. Gooit nooit.
+    """
+    try:
+        gelezen = await _async_lees_collectie(hass)
+        if gelezen is None:
+            return None
+        collectie, items = gelezen
+        bestaand = _start_resources(items)
+        if not bestaand:
+            item = await collectie.async_create_item({"res_type": RESOURCE_TYPE, "url": START_URL})
+            _LOGGER.debug("Startbestand als Lovelace-resource geregistreerd: %s", START_URL)
+            return item["id"]
+        item = bestaand[0]
+        if item.get("url") != START_URL or item.get("type") != RESOURCE_TYPE:
+            await collectie.async_update_item(item["id"], {"res_type": RESOURCE_TYPE, "url": START_URL})
+        return item["id"]
+    except Exception:  # noqa: BLE001 - de kaarten laden ook zonder het startbestand
+        _LOGGER.exception("Kon het startbestand niet als Lovelace-resource registreren")
+        return None
+
+
+async def async_verwijder_start(hass: HomeAssistant) -> int:
+    """Haal de resource(s) naar het startbestand weg; alleen bij `async_remove_entry`. Gooit nooit."""
+    try:
+        gelezen = await _async_lees_collectie(hass)
+        if gelezen is None:
+            return 0
+        collectie, items = gelezen
+        weg = _start_resources(items)
+        for item in weg:
+            await collectie.async_delete_item(item["id"])
+        return len(weg)
+    except Exception:  # noqa: BLE001 - opruimen mag het verwijderen niet blokkeren
+        _LOGGER.exception("Kon de resource van het startbestand niet verwijderen")
         return 0

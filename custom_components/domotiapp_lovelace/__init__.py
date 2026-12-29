@@ -34,7 +34,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
-from . import loader, migratie, resource, websocket
+from . import loader, migratie, resource, start, websocket
 from . import agenda, automatisering, bewaking, brandstof, brandstof_merk, cast_herstel, infoscherm, meldingen, nieuws, tikproef
 from .alarm import afvuren as alarm_afvuren
 from .alarm import meldingen as alarm_meldingen
@@ -240,6 +240,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # cachebusting uit SPEC 16.2 niet meer. Deze aanroep gooit nooit.
     data[DATA_RESOURCE_ID] = await resource.async_zorg_voor_resource(hass, js_url)
 
+    # Het startbestand in /local/, als derde weg (sinds 0.171.0): het haalt de kaarten terug in een pagina die laadde
+    # terwijl Home Assistant nog opstartte, voordat deze integratie er was. Zie start.py. Gooit nooit.
+    if await start.async_zet_klaar(hass):
+        await resource.async_zorg_voor_start(hass)
+
     # De opslaglagen, de scene-, wekker- en mediacommando's staan hierboven in
     # `_async_zet_commandos_klaar`, dat als eerste draait. De sleutels van de
     # wekkerkant dragen een `alarm_`-voorvoegsel, want beide kanten hadden een
@@ -402,4 +407,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         return
 
     await resource.async_verwijder_resource(hass)
+    await resource.async_verwijder_start(hass)
+    await start.async_ruim_op(hass)
     hass.data.get(DOMAIN, {}).pop(DATA_RESOURCE_ID, None)

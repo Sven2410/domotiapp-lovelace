@@ -210,7 +210,7 @@ async def test_de_lader_zet_het_thema_voor_de_import(
 
     zet = f'globalThis.{THEMA_GLOBALE}="{THEMA_AUTO}";'
     assert zet in tekst
-    assert tekst.index(zet) < tekst.index(f'import("{CARD_URL_PATH}?v=')
+    assert tekst.index(zet) < tekst.index(f'const u="{CARD_URL_PATH}?v=')
 
 
 async def test_de_lader_volgt_de_keuze_zonder_herladen(

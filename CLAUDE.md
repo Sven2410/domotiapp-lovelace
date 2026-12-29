@@ -812,6 +812,15 @@ Start een sessie gerust in een oude map — het werk gebeurt alsnog hier.
 die de bundelhash in zijn *antwoord* geeft. Een gehashte URL rechtstreeks in
 `index.html` overleeft HA's service worker niet. Zie ook valkuil 2 en 15.
 
+**En een startbestand in `/local/`** (sinds 0.171.0, `start.py`). Een tablet die de pagina laadt terwijl Home Assistant
+nog opstart, vóór deze integratie opgezet is, kreeg een 404 op de bundel en hield "Configuratiefout" op elke kaart tot
+iemand herlaadde (de eigenaar: "vooral op een ipad aan de muur"). De integratie schrijft daarom `www/domotiapp_lovelace/start.js`
+met een vaste inhoud, en zet het als EIGEN resource naast die van de bundel (die blijft zoals SPEC 16.5 hem wil). Het
+probeert de lader tot hij er is (`?poging=`); de lader probeert de bundel opnieuw onder `&herkansing=`, behalve als er al
+een bundel draait (`domotiapp-entities-card` in `customCards`: na een update komt de oude soms uit de cache). Home Assistant
+tekent de kaarten opnieuw zodra het element bestaat. Alleen als `/local/` uitgegeven wordt (de map `www` bestond bij
+het opstarten); verandert `START_JS`, dan gaat `START_VERSIE` omhoog (cache van een maand). Zie valkuil 81.
+
 **De integratie levert ook afbeeldingen mee** (sinds 0.56.0): de map
 `custom_components/domotiapp_lovelace/afbeeldingen/` staat op
 `/domotiapp_lovelace/afbeeldingen/`, zonder inloggen, zodat een beheersessie ze
@@ -2232,6 +2241,15 @@ die daar niet staan:
    service worker voor het eerst actief wordt, zo'n tien seconden na het laden. Een meting die net dan tikt, verliest
    zijn luisteraars en zijn elementen. Zet `serviceWorkers: "block"` in de context; de fout `addEventListener` uit
    `app.js` die dat geeft is van Home Assistant.
+
+81. **Een module die mislukte, haalt de browser in DEZELFDE pagina onder dezelfde URL nooit meer op.** Niet met een
+   nieuwe `<script type="module">` en niet met `import()`: de modulekaart onthoudt de fout. Gemeten in Chromium op
+   29 december 2026 (eerst 404, dan 200: één verzoek, twee keer "error"; met een andere query wél geladen). Home
+   Assistant laadt de Lovelace-resources bovendien één keer per pagina. Een pagina die laadt terwijl Home Assistant
+   opstart, voordat deze integratie haar paden heeft (in de testinstance 3,5 s, bij een klant met veel integraties
+   langer), hield zo een rood dashboard. Een herkansing gaat dus altijd onder een ANDERE URL (`?poging=`,
+   `&herkansing=`; zie `start.py` en `BUNDEL_JS` in `loader.py`). Nameten: `pm2 restart ha-lovelace` en in een VERS
+   profiel herladen tot de pagina er is; met de bundel in de HTTP-cache gaat het ook zonder dit goed, en dan zie je niets.
 
 ---
 
