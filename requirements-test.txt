@@ -33,3 +33,8 @@ vobject==0.9.9
 # `HomeAssistantController` en lezen de bron van `cast/media_player.py`, die pychromecast importeert. Versie gelijk aan de
 # manifest van `cast` in HA 2026.8.
 PyChromecast==14.0.10
+
+# Op 29 december 2026 vielen in CI alle proeven om bij het opzetten: de testharnas bootst
+# `habluetooth.util.recover_adapter` na, en een nieuwere habluetooth (meegekomen via een pakket dat hem niet pint)
+# heeft die niet meer. Versie gelijk aan de manifest van `bluetooth` in HA 2026.8.
+habluetooth==6.26.5
